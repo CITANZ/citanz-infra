@@ -15,4 +15,4 @@ The NONPROD role `citanz-github-terraform-infra-nonprod` can access infra state 
 
 The manually triggered workflow is [nonprod-list-s3.yml](../.github/workflows/nonprod-list-s3.yml). It requests an OIDC token, assumes the NONPROD role, checks the AWS identity and lists bucket names. Once the workflow has been committed and pushed to `main`, run **Actions → List NONPROD S3 buckets → Run workflow**. Select `main`, as required by the Environment branch policy.
 
-A successful workflow run is needed to confirm the GitHub-to-AWS trust end to end. The workflow has not yet been verified by a GitHub Actions run. It uses temporary credentials and requires no long-lived AWS access key in GitHub. Workflow logs show bucket names; consider who can read repository Actions logs.
+The workflow successfully ran on `main` on 26 November 2026, confirming the GitHub-to-AWS trust and bucket-listing access end to end. It uses temporary credentials and requires no long-lived AWS access key in GitHub. Workflow logs show bucket names; consider who can read repository Actions logs.
