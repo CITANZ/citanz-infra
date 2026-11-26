@@ -1,2 +1,49 @@
-# citanz-infra
-CITA IaC repository
+# CITANZ infrastructure
+
+Terraform infrastructure for the CITANZ AWS accounts. Directory names are lowercase; use `NONPROD` and `PROD` for account environment labels. An account may contain more specific environments such as `DEV` or `TEST`.
+
+## Structure
+
+```text
+docs/              Architecture and operational documentation
+bootstrap/
+  accounts/
+    citanz-nonprod/  State storage and deployment identity for NONPROD
+    citanz-prod/     State storage and deployment identity for PROD
+environments/
+  nonprod/
+    iam/         Shared workload IAM for NONPROD
+    network/     NONPROD networking
+    workloads/   NONPROD applications and their dedicated IAM roles
+  prod/
+    iam/         Shared workload IAM for PROD
+    network/     PROD networking
+    workloads/   PROD applications and their dedicated IAM roles
+identity-center/ Optional centralized permission sets and assignments
+modules/         Reusable modules when a clear need exists
+```
+
+Each leaf directory intended for deployment is a separate Terraform root and must have its own state. A resource must be managed by exactly one root. `bootstrap/accounts/citanz-nonprod` manages the deployed bootstrap resources; the PROD configuration is prepared but not deployed.
+
+## Getting started
+
+Install Terraform (>= 1.10) and AWS CLI, then sign in through an authorized NONPROD IAM Identity Center profile. Verify the account before working with bootstrap:
+
+```sh
+export AWS_PROFILE=320013858432_AdministratorAccess
+aws sso login --profile "$AWS_PROFILE"
+aws sts get-caller-identity --profile "$AWS_PROFILE"
+cd bootstrap/accounts/citanz-nonprod
+terraform init
+terraform plan
+```
+
+Confirm the account ID is `320013858432` and review every plan before applying. See the bootstrap guide before initializing a new account or migrating state. Terraform state and saved plans can contain sensitive data and must not be committed.
+
+The manually triggered **List NONPROD S3 buckets** GitHub Actions workflow tests the NONPROD OIDC role. It must run from `main` under the `nonprod` environment.
+
+## Documentation
+
+- [Architecture and account boundaries](docs/architecture.md)
+- [Bootstrap and Terraform state](docs/bootstrap.md)
+- [GitHub Actions and AWS OIDC](docs/github-actions.md)
