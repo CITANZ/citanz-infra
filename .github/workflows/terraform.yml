@@ -1,0 +1,53 @@
+name: Terraform
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: AWS environment
+        type: choice
+        required: true
+        options:
+          - nonprod
+      root:
+        description: Terraform root
+        type: choice
+        required: true
+        options:
+          - network
+          - citanz-dev-existing
+      apply:
+        description: Apply the reviewed import-only plan (requires platform safeguards)
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: terraform-${{ inputs.target_environment }}-${{ inputs.root }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    uses: ./.github/workflows/terraform-plan.yml
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      target_environment: ${{ inputs.target_environment }}
+      root: ${{ inputs.root }}
+    secrets:
+      plan_encryption_key: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}
+
+  apply:
+    if: ${{ inputs.apply && vars.TERRAFORM_APPLY_ENABLED == 'true' }}
+    needs: plan
+    uses: ./.github/workflows/terraform-apply.yml
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      target_environment: ${{ inputs.target_environment }}
+      root: ${{ inputs.root }}
+    secrets:
+      plan_encryption_key: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}

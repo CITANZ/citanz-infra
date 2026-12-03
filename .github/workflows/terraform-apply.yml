@@ -1,0 +1,68 @@
+name: Terraform apply (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      target_environment:
+        type: string
+        required: true
+      root:
+        type: string
+        required: true
+    secrets:
+      plan_encryption_key:
+        required: true
+
+permissions: {}
+
+jobs:
+  apply:
+    if: ${{ inputs.target_environment == 'nonprod' && vars.TERRAFORM_APPLY_ENABLED == 'true' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target_environment }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: 1.16.1
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ fromJSON('{"nonprod":"arn:aws:iam::320013858432:role/citanz-infra-nonprod-apply"}')[inputs.target_environment] }}
+          aws-region: ap-southeast-2
+          allowed-account-ids: ${{ fromJSON('{"nonprod":"320013858432"}')[inputs.target_environment] }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: terraform-plan-${{ inputs.target_environment }}-${{ github.run_id }}-${{ inputs.root }}
+          path: ${{ runner.temp }}
+      - name: Verify CloudFormation handoff and apply import-only plan
+        env:
+          ROOT: ${{ inputs.root }}
+          PLAN_ENCRYPTION_KEY: ${{ secrets.plan_encryption_key }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$ROOT" in
+            network) root_dir=environments/nonprod/network ;;
+            citanz-dev-existing) root_dir=environments/nonprod/workloads/citanz-dev-existing ;;
+            *) echo 'Unsupported Terraform root' >&2; exit 1 ;;
+          esac
+          [ -n "$PLAN_ENCRYPTION_KEY" ] || { echo 'Plan encryption key is required.' >&2; exit 1; }
+          # Missing/inaccessible stack is a failure, never evidence of handoff.
+          stack_resources=$(aws cloudformation list-stack-resources --stack-name citanz-dev-ec2 --output json)
+          if ! jq -e '[.StackResourceSummaries[] | select(.ResourceStatus != "DELETE_COMPLETE" and .ResourceStatus != "DELETE_SKIPPED")] | length == 0' <<< "$stack_resources" >/dev/null; then
+            echo 'CloudFormation still owns stack resources; apply is blocked.' >&2; exit 1
+          fi
+          umask 077
+          terraform -chdir="$root_dir" init -input=false -no-color > "$RUNNER_TEMP/tf-init.log" 2>&1 || { echo 'Terraform init failed.' >&2; exit 1; }
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$RUNNER_TEMP/tfplan.enc" -out "$RUNNER_TEMP/tfplan" -pass env:PLAN_ENCRYPTION_KEY
+          terraform -chdir="$root_dir" show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tfplan.json"
+          jq -e '[.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])] | length == 0' "$RUNNER_TEMP/tfplan.json" >/dev/null || { echo 'Only import/no-op plans are allowed.' >&2; exit 1; }
+          terraform -chdir="$root_dir" apply -input=false -no-color "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tf-apply.log" 2>&1 || { echo 'Terraform apply failed; inspect securely on an authorized runner.' >&2; exit 1; }
+          echo 'Terraform import-only plan applied.' >> "$GITHUB_STEP_SUMMARY"
+          rm -f "$RUNNER_TEMP/tfplan" "$RUNNER_TEMP/tfplan.json" "$RUNNER_TEMP/tf-init.log" "$RUNNER_TEMP/tf-apply.log"

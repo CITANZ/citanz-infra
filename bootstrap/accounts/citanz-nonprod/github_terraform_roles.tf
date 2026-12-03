@@ -1,0 +1,83 @@
+locals {
+  terraform_role_subject = "repo:CITANZ@38709317/citanz-infra@1471583259:environment:nonprod"
+  terraform_state_keys = [
+    "network/terraform.tfstate",
+    "workloads/citanz-dev-existing/terraform.tfstate",
+  ]
+  terraform_workflows = {
+    plan  = "CITANZ/citanz-infra/.github/workflows/terraform-plan.yml@refs/heads/main"
+    apply = "CITANZ/citanz-infra/.github/workflows/terraform-apply.yml@refs/heads/main"
+  }
+}
+
+resource "aws_iam_role" "github_terraform" {
+  for_each = local.terraform_workflows
+
+  name = "citanz-infra-nonprod-${each.key}"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Federated = module.foundation.github_oidc_provider_arn }
+      Action    = "sts:AssumeRoleWithWebIdentity"
+      Condition = {
+        StringEquals = {
+          "token.actions.githubusercontent.com:aud"              = "sts.amazonaws.com"
+          "token.actions.githubusercontent.com:sub"              = local.terraform_role_subject
+          "token.actions.githubusercontent.com:ref"              = "refs/heads/main"
+          "token.actions.githubusercontent.com:job_workflow_ref" = each.value
+        }
+      }
+    }]
+  })
+  tags = { Purpose = "Terraform${title(each.key)}" }
+}
+
+# These roles initially support read-only discovery and state-only imports.
+# AWS infrastructure write permissions must be separately designed and reviewed.
+resource "aws_iam_role_policy" "github_terraform" {
+  for_each = aws_iam_role.github_terraform
+
+  name = "terraform-${each.key}"
+  role = each.value.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = concat([
+      {
+        Sid      = "DiscoverExistingInfrastructure"
+        Effect   = "Allow"
+        Action   = ["ec2:Describe*", "route53:GetHostedZone", "route53:ListResourceRecordSets", "route53:ListHostedZones", "route53:ListHostedZonesByName", "route53:GetChange", "cloudformation:ListStackResources"]
+        Resource = "*"
+      },
+      {
+        Sid       = "ListStatePrefixes"
+        Effect    = "Allow"
+        Action    = ["s3:ListBucket"]
+        Resource  = module.foundation.infra_bucket_arn
+        Condition = { StringLike = { "s3:prefix" = ["network/*", "workloads/citanz-dev-existing/*"] } }
+      },
+      {
+        Sid      = "ReadState"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = [for key in local.terraform_state_keys : "${module.foundation.infra_bucket_arn}/${key}"]
+      },
+      {
+        Sid      = "ManageStateLocks"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+        Resource = [for key in local.terraform_state_keys : "${module.foundation.infra_bucket_arn}/${key}.tflock"]
+      }
+      ], each.key == "apply" ? [{
+        Sid      = "WriteState"
+        Effect   = "Allow"
+        Action   = ["s3:PutObject"]
+        Resource = [for key in local.terraform_state_keys : "${module.foundation.infra_bucket_arn}/${key}"]
+    }] : [])
+  })
+}
+
+output "github_terraform_nonprod_role_arns" {
+  description = "OIDC roles for the protected NONPROD Terraform reusable workflows."
+  value       = { for name, role in aws_iam_role.github_terraform : name => role.arn }
+}

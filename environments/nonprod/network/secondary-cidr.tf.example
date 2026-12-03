@@ -1,0 +1,59 @@
+# DRAFT: include only after the CloudFormation ownership transfer and the
+# existing-network imports are complete, and after organization-wide CIDR review.
+resource "aws_vpc_ipv4_cidr_block_association" "secondary" {
+  vpc_id     = aws_vpc.shared.id
+  cidr_block = "10.20.1.0/24"
+}
+
+resource "aws_subnet" "public_2a" {
+  vpc_id                  = aws_vpc.shared.id
+  cidr_block              = "10.20.1.0/26"
+  availability_zone       = "ap-southeast-2a"
+  map_public_ip_on_launch = false
+
+  tags = {
+    Name        = "citanz-nonprod-public-subnet-2a"
+    Environment = "nonprod"
+    Project     = "citanz"
+  }
+
+  depends_on = [aws_vpc_ipv4_cidr_block_association.secondary]
+}
+
+resource "aws_route_table_association" "new_public_2a" {
+  subnet_id      = aws_subnet.public_2a.id
+  route_table_id = aws_route_table.public.id
+}
+
+resource "aws_subnet" "private_2a" {
+  vpc_id                  = aws_vpc.shared.id
+  cidr_block              = "10.20.1.64/26"
+  availability_zone       = "ap-southeast-2a"
+  map_public_ip_on_launch = false
+
+  tags = {
+    Name        = "citanz-nonprod-private-subnet-2a"
+    Environment = "nonprod"
+    Project     = "citanz"
+  }
+
+  depends_on = [aws_vpc_ipv4_cidr_block_association.secondary]
+}
+
+# No internet or S3 endpoint routes are configured for this subnet. Add only
+# the required outbound paths after agreeing on workload access requirements.
+resource "aws_route_table" "private" {
+  vpc_id = aws_vpc.shared.id
+  tags = {
+    Name        = "citanz-nonprod-private-rt"
+    Environment = "nonprod"
+    Project     = "citanz"
+  }
+}
+
+resource "aws_route_table_association" "private_2a" {
+  subnet_id      = aws_subnet.private_2a.id
+  route_table_id = aws_route_table.private.id
+}
+
+# 10.20.1.128/25 is intentionally unallocated, not technically reserved.
