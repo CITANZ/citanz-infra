@@ -1,6 +1,6 @@
 # NONPROD website migration planning
 
-Status: planning only. Do not apply the network import while CloudFormation still owns these resources. Local Terraform apply is prohibited by the repository owner's instruction.
+Status: the original stack resources were retained and imported on 2026-12-03. See [the handoff record](citanz-dev-cloudformation-handoff-log.md) for the before, change and after evidence. Local Terraform apply remains prohibited for workload roots.
 
 ## Scope and boundaries
 
@@ -8,7 +8,7 @@ The `citanz-dev-ec2` stack was last observed managing a VPC, public subnet, inte
 
 Proposed destination: shared network resources in `environments/nonprod/network`; website security group, EC2, EIP and DNS record in a dedicated website workload root. Each physical resource must have one Terraform address in one state. The existing `citanz-website-dev` root is a separate, unapplied new-instance draft; do not use it to import the existing website without redesign.
 
-The network root has proposed imports for seven shared-network resources: VPC, subnet, internet gateway (including its VPC attachment), route table, default route, subnet association and S3 gateway endpoint. Its read-only plan reported seven imports and no modifications. The existing website workload root has a separate plan for four imports (security group, EC2, EIP, and DNS A record), also with no additions, changes or deletions. These plans do not transfer ownership and must not be applied while CloudFormation still manages them.
+The network root now manages seven shared-network resources: VPC, subnet, internet gateway (including its VPC attachment), route table, default route, subnet association and S3 gateway endpoint. The existing website workload root manages four resources (security group, EC2, EIP, and DNS A record). Both were imported via GitHub Actions after CloudFormation relinquished them; post-import plans showed no changes.
 
 ## Safe ownership transfer
 
@@ -17,7 +17,7 @@ The network root has proposed imports for seven shared-network resources: VPC, s
 3. Independently design and review how CloudFormation relinquishes every resource without deleting it or altering the website. Retain policies, dependency ordering and references matter: a resource referenced by a retained stack resource cannot simply be removed from the template. Check resource-type support and dependency behavior for each relationship, especially gateway attachments and routes. Prepare change sets and a recovery plan before any execution. Do not remove Control Tower, IAM-role or hosted-zone stacks as part of this work.
 4. After the reviewed CloudFormation transfer is complete, verify resources remain intact and no longer have an active CloudFormation owner. Re-run import plans against the final actual state. Execute Terraform imports through the approved non-local pipeline, not local apply. Confirm every root has a clean plan and the site, DNS, SSM and application data still work.
 
-CloudFormation and Terraform ownership handoff is staged; do not execute a stale import plan after the stack changes. The detailed handoff method is pending live inspection and approval of the concrete change sets.
+CloudFormation and Terraform ownership handoff is staged; do not execute a stale import plan after the stack changes. The handoff was completed via reviewed Retain and release change sets followed by GitHub Actions imports; see the handoff record.
 
 ## Address-space redesign
 

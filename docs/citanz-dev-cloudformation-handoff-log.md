@@ -74,3 +74,15 @@ Executed `terraform-handoff-release-preview-20261203`; stack reached `UPDATE_COM
 Post-release read-only checks: instance `i-06b5c2c7c5f4a163c` running in the original subnet with root volume `vol-0ff7a4526e7768e0f`, original instance profile and security group; EIP `13.238.95.111` still associated; IGW attachment available; route table, default route, subnet association and S3 endpoint route active; S3 endpoint available; Route 53 A record unchanged; SSM `Online`; public manifest HTTP 200. This is not a full application or database verification.
 
 At this point the original resources are retained but not yet in Terraform state. Minimize changes during this handoff. Run new plans, then import using the approved workflow; keep the stack marker until the resource checks and Terraform states have been verified.
+
+### Terraform imports and final checks — 2026-12-03
+
+- Re-ran plans after CloudFormation release: network **7 to import, 0 to add/change/destroy**; existing website **4 to import, 0 to add/change/destroy**.
+- Generated a new GitHub Actions `TF_PLAN_ENCRYPTION_KEY` secret (no previous repository secret of that name existed). Temporarily set repository variable `TERRAFORM_APPLY_ENABLED=true`; GitHub Actions used the separate plan/apply OIDC roles, encrypted the plan artifact, enforced the import-only plan guard and wrote the two independent remote state files.
+- Network import: [run 47083820809](https://github.com/CITANZ/citanz-infra/actions/runs/47083820809), completed successfully. Remote state contains seven Terraform resource addresses, including the IGW relationship and explicit default route.
+- Website import: [run 47084059158](https://github.com/CITANZ/citanz-infra/actions/runs/47084059158), completed successfully. Remote state contains EC2, security group, EIP and DNS A record.
+- Set `TERRAFORM_APPLY_ENABLED=false` immediately after the imports. Post-import read-only Terraform plans for both roots report **No changes**.
+- Final EC2 state `running`; instance and system checks `ok`; public manifest HTTP 200. Prior post-release checks confirmed SSM `Online`, unchanged EIP/DNS, IGW attachment, routes and S3 endpoint. This does not verify all application functionality or prove backup restorability.
+- The CloudFormation stack remains `UPDATE_COMPLETE` with only the temporary `HandoffMarker`; it no longer owns the website resources. It is deliberately retained pending a separately reviewed cleanup. Reserved CloudFormation tags and `ManagedBy=cloudformation` on the instance may still exist; the latter is intentionally preserved for the zero-change import and should be corrected separately.
+- Existing website EC2 user-data changes are ignored temporarily; recreate/move work needs a separately reviewed bootstrap and data migration plan. The proposed secondary CIDR and new subnets have not been applied.
+- Apply-role infrastructure mutation permissions, `main` branch protection, deployment approvals and removal of the legacy role's broader state access are still pending; do not enable routine apply until addressed.
