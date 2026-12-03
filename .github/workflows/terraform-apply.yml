@@ -40,7 +40,7 @@ jobs:
         with:
           name: terraform-plan-${{ inputs.target_environment }}-${{ github.run_id }}-${{ inputs.root }}
           path: ${{ runner.temp }}
-      - name: Verify CloudFormation handoff and apply import-only plan
+      - name: Verify CloudFormation handoff and apply reviewed plan
         env:
           ROOT: ${{ inputs.root }}
           PLAN_ENCRYPTION_KEY: ${{ secrets.plan_encryption_key }}
@@ -62,7 +62,12 @@ jobs:
           terraform -chdir="$root_dir" init -input=false -no-color > "$RUNNER_TEMP/tf-init.log" 2>&1 || { echo 'Terraform init failed.' >&2; exit 1; }
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$RUNNER_TEMP/tfplan.enc" -out "$RUNNER_TEMP/tfplan" -pass env:PLAN_ENCRYPTION_KEY
           terraform -chdir="$root_dir" show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tfplan.json"
-          jq -e '[.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])] | length == 0' "$RUNNER_TEMP/tfplan.json" >/dev/null || { echo 'Only import/no-op plans are allowed.' >&2; exit 1; }
+          if ! jq -e --arg root "$ROOT" '
+            [.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])
+              | select(($root == "network" and .address == "aws_vpc_ipv4_cidr_block_association.secondary" and .change.actions == ["create"] and .change.after.vpc_id == "vpc-081525b425eeda552" and .change.after.cidr_block == "10.20.1.0/24") | not)] | length == 0
+          ' "$RUNNER_TEMP/tfplan.json" >/dev/null; then
+            echo 'Plan contains changes outside the approved secondary CIDR association.' >&2; exit 1
+          fi
           terraform -chdir="$root_dir" apply -input=false -no-color "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tf-apply.log" 2>&1 || { echo 'Terraform apply failed; inspect securely on an authorized runner.' >&2; exit 1; }
-          echo 'Terraform import-only plan applied.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Terraform reviewed plan applied.' >> "$GITHUB_STEP_SUMMARY"
           rm -f "$RUNNER_TEMP/tfplan" "$RUNNER_TEMP/tfplan.json" "$RUNNER_TEMP/tf-init.log" "$RUNNER_TEMP/tf-apply.log"

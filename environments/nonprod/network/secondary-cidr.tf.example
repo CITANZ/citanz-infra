@@ -1,9 +1,6 @@
 # DRAFT: include only after the CloudFormation ownership transfer and the
 # existing-network imports are complete, and after organization-wide CIDR review.
-resource "aws_vpc_ipv4_cidr_block_association" "secondary" {
-  vpc_id     = aws_vpc.shared.id
-  cidr_block = "10.20.1.0/24"
-}
+# The secondary CIDR association is defined in secondary-cidr.tf.
 
 resource "aws_subnet" "public_2a" {
   vpc_id                  = aws_vpc.shared.id

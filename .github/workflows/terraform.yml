@@ -17,7 +17,7 @@ on:
           - network
           - citanz-dev-existing
       apply:
-        description: Apply the reviewed import-only plan (requires platform safeguards)
+        description: Apply the reviewed plan (requires platform safeguards)
         type: boolean
         default: false
 

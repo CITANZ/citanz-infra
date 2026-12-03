@@ -81,3 +81,19 @@ output "github_terraform_nonprod_role_arns" {
   description = "OIDC roles for the protected NONPROD Terraform reusable workflows."
   value       = { for name, role in aws_iam_role.github_terraform : name => role.arn }
 }
+
+# The first approved infrastructure mutation is limited to associating a CIDR
+# with the existing NONPROD shared VPC. It does not grant disassociation.
+resource "aws_iam_role_policy" "github_terraform_apply_vpc_cidr" {
+  name = "associate-shared-vpc-cidr"
+  role = aws_iam_role.github_terraform["apply"].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "AssociateSharedVpcCidr"
+      Effect   = "Allow"
+      Action   = "ec2:AssociateVpcCidrBlock"
+      Resource = "arn:aws:ec2:ap-southeast-2:320013858432:vpc/vpc-081525b425eeda552"
+    }]
+  })
+}
