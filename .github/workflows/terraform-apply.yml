@@ -55,7 +55,7 @@ jobs:
           [ -n "$PLAN_ENCRYPTION_KEY" ] || { echo 'Plan encryption key is required.' >&2; exit 1; }
           # Missing/inaccessible stack is a failure, never evidence of handoff.
           stack_resources=$(aws cloudformation list-stack-resources --stack-name citanz-dev-ec2 --output json)
-          if ! jq -e '[.StackResourceSummaries[] | select(.ResourceStatus != "DELETE_COMPLETE" and .ResourceStatus != "DELETE_SKIPPED")] | length == 0' <<< "$stack_resources" >/dev/null; then
+          if ! jq -e '[.StackResourceSummaries[] | select(.ResourceStatus != "DELETE_COMPLETE" and .ResourceStatus != "DELETE_SKIPPED") | select(.LogicalResourceId != "HandoffMarker" or .ResourceType != "AWS::CloudFormation::WaitConditionHandle" or .ResourceStatus != "CREATE_COMPLETE")] | length == 0' <<< "$stack_resources" >/dev/null; then
             echo 'CloudFormation still owns stack resources; apply is blocked.' >&2; exit 1
           fi
           umask 077
