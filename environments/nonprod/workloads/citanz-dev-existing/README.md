@@ -4,4 +4,4 @@ This root manages the existing EC2 instance, security group, Elastic IP and `dev
 
 The EC2 stores database and uploaded files on its root volume. User-data changes are temporarily ignored to avoid modifying the running instance; review and migrate its launch bootstrap before replacing it. The existing `ManagedBy=cloudformation` tag has intentionally been preserved for a zero-change import and should be corrected in a separately reviewed change. See [the handoff record](../../../../docs/citanz-dev-cloudformation-handoff-log.md).
 
-The `citanz-website-dev` directory is a separate unapplied draft for a new instance. Review all plans; do not apply locally. The GitHub apply workflow and mutation permissions are not yet configured for routine infrastructure changes.
+Future website changes use this existing workload root. Review all plans; do not apply locally. The GitHub apply workflow and mutation permissions are not yet configured for routine infrastructure changes.

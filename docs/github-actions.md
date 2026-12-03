@@ -7,19 +7,13 @@ The repository is `CITANZ/citanz-infra`. Its GitHub OIDC subject currently uses 
 | `nonprod` | `320013858432` | OIDC provider and infra role deployed |
 | `prod` | `172346499757` | Terraform configuration prepared, not deployed |
 
-Both GitHub Environments were configured to allow deployments from `main`. At the last check, `main` was not protected and `prod` had no required reviewers. Protect the branch and configure appropriate production review before enabling deployment workflows. Recheck these settings before relying on them.
+Both GitHub Environments were configured to allow deployments from `main`. Production deployment remains disabled and its environment approval requirements must be configured before use.
 
-The NONPROD role `citanz-github-terraform-infra-nonprod` can access infra state and lock files and list S3 bucket names account-wide. Listing bucket names does not grant access to their contents. The role does not yet have workload management permissions; add narrowly scoped permissions as actual workloads are introduced. Bootstrap administration remains separate.
+The former S3-list test role and workflow have been removed. The GitHub OIDC provider remains shared by the dedicated plan and apply roles. PROD bootstrap is not deployed and its deployment roles will be designed before first use.
 
-## Test NONPROD OIDC
+## Shared Terraform workflow
 
-The manually triggered workflow is [nonprod-list-s3.yml](../.github/workflows/nonprod-list-s3.yml). It requests an OIDC token, assumes the NONPROD role, checks the AWS identity and lists bucket names. Once the workflow has been committed and pushed to `main`, run **Actions → List NONPROD S3 buckets → Run workflow**. Select `main`, as required by the Environment branch policy.
-
-The workflow successfully ran on `main` on 26 November 2026, confirming the GitHub-to-AWS trust and bucket-listing access end to end. It uses temporary credentials and requires no long-lived AWS access key in GitHub. Workflow logs show bucket names; consider who can read repository Actions logs.
-
-## Shared Terraform workflow draft
-
-The NONPROD Terraform configuration defines two additional roles in bootstrap: `citanz-infra-nonprod-plan` and `citanz-infra-nonprod-apply`. Both require the existing immutable repository/environment OIDC subject, the `main` ref, and their respective reusable workflow's `job_workflow_ref`. The original S3-list test role remains unchanged. The NONPROD roles are deployed by the bootstrap root using its S3 backend. Future bootstrap changes follow the approved deployment process.
+The NONPROD Terraform configuration defines two additional roles in bootstrap: `citanz-infra-nonprod-plan` and `citanz-infra-nonprod-apply`. Both require the existing immutable repository/environment OIDC subject, the `main` ref, and their respective reusable workflow's `job_workflow_ref`. The former S3-list test role has been removed. The NONPROD roles are deployed by the bootstrap root using its S3 backend. Future bootstrap changes follow the approved deployment process.
 
 `.github/workflows/terraform.yml` is shared by environments, currently permits only `nonprod`, is manually dispatched on `main` and selects one of two explicitly allowed roots: `network` or `citanz-dev-existing`. The plan reusable workflow logs only resource addresses and actions, because this public repository's logs must not contain raw Terraform plans or instance user data. An optional `TF_PLAN_ENCRYPTION_KEY` Actions secret enables encryption of the saved plan before uploading it as a one-day artifact. Artifacts and logs in a public repository are not private; keep the key secret, limit access, and never upload plaintext plans. Plan summaries intentionally omit attribute values; a reviewer must inspect the actual plan through an authorized private channel when needed.
 
@@ -29,4 +23,7 @@ Apply is disabled unless the repository variable `TERRAFORM_APPLY_ENABLED` is ex
 
 This is a main-only initial workflow, not a PR-to-main plan flow. The original website stack resources were retained and imported into the two Terraform roots on 2026-12-03; see the handoff record. Both NONPROD role paths were tested through GitHub Actions; the controlled secondary CIDR association was applied in run 47085462918. Apply remains disabled until the listed safeguards and ownership transfer are complete.
 
-The legacy `citanz-github-terraform-infra-nonprod` role still trusts the same `nonprod` subject without the reusable-workflow condition and can write infrastructure state files. A job that can assume it can therefore bypass the intended plan/apply state separation even though it has no infrastructure API mutation permissions. After the new roles have been provisioned and tested, migrate the S3-list test to a separate restricted identity or remove the legacy state access, using a reviewed bootstrap change. Until then, the role separation is incomplete.
+
+## Code review
+
+`.github/CODEOWNERS` assigns `@hsqlu` to `.github/`, `bootstrap/` and `modules/bootstrap-foundation/`. Main branch protection requires a pull request and code owner approval for these paths, with stale approvals dismissed and administrators included. Changes outside those paths also require a pull request with at least one approval. The owner cannot approve their own pull request; a different eligible owner or a separately reviewed protection change is needed for changes authored by `@hsqlu`. Verify the live GitHub protection settings if access or organization policies change.

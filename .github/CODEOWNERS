@@ -1,0 +1,5 @@
+# The CODEOWNERS file itself, all Actions workflows, and bootstrap definitions
+# require review from the infrastructure owner.
+/.github/ @hsqlu
+/bootstrap/ @hsqlu
+/modules/bootstrap-foundation/ @hsqlu

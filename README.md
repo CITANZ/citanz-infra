@@ -40,7 +40,7 @@ terraform plan
 
 Confirm the account ID is `320013858432` and review every plan before applying. See the bootstrap guide before initializing a new account or migrating state. Terraform state and saved plans can contain sensitive data and must not be committed.
 
-The manually triggered **List NONPROD S3 buckets** GitHub Actions workflow tests the NONPROD OIDC role. It must run from `main` under the `nonprod` environment.
+The manually triggered **Terraform** GitHub Actions workflow runs the approved NONPROD plan and apply flows through separate OIDC roles. See the GitHub Actions guide for current permissions and deployment safeguards.
 
 ## Documentation
 
