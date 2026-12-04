@@ -50,7 +50,7 @@ resource "aws_instance" "website" {
   subnet_id              = aws_subnet.website_public_2a.id
   private_ip             = "10.20.0.40"
   vpc_security_group_ids = [aws_security_group.website.id]
-  iam_instance_profile   = "citanz-dev-ec2"
+  iam_instance_profile   = aws_iam_instance_profile.website.name
 
   credit_specification {
     cpu_credits = "standard"
@@ -105,7 +105,7 @@ import {
 }
 
 resource "aws_route53_record" "website" {
-  zone_id = "Z08755273IMSLT13G5UZ"
+  zone_id = aws_route53_zone.dev.zone_id
   name    = "dev.cita.org.nz"
   type    = "A"
   ttl     = 300

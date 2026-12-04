@@ -47,6 +47,24 @@ resource "aws_iam_role_policy" "github_terraform" {
         Resource = "*"
       },
       {
+        Sid      = "ReadWebsiteRole"
+        Effect   = "Allow"
+        Action   = ["iam:GetRole", "iam:ListRolePolicies", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies", "iam:ListInstanceProfilesForRole", "iam:ListRoleTags"]
+        Resource = "arn:aws:iam::320013858432:role/citanz-dev-ec2"
+      },
+      {
+        Sid      = "ReadWebsiteInstanceProfile"
+        Effect   = "Allow"
+        Action   = ["iam:GetInstanceProfile", "iam:ListInstanceProfileTags"]
+        Resource = "arn:aws:iam::320013858432:instance-profile/citanz-dev-ec2"
+      },
+      {
+        Sid      = "ReadWebsiteZoneTags"
+        Effect   = "Allow"
+        Action   = ["route53:ListTagsForResource"]
+        Resource = "arn:aws:route53:::hostedzone/Z08755273IMSLT13G5UZ"
+      },
+      {
         Sid       = "ListStatePrefixes"
         Effect    = "Allow"
         Action    = ["s3:ListBucket"]

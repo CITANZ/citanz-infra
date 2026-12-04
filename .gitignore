@@ -52,3 +52,5 @@ terraform.rc
 tfplan
 tfplan.*
 .DS_Store
+
+temp
