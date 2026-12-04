@@ -1,8 +1,3 @@
-import {
-  to = aws_security_group.website
-  id = "sg-08ae9e4b30fc41bca"
-}
-
 resource "aws_security_group" "website" {
   name        = "citanz-dev-ec2-SecurityGroup-ubl6v2Bq1juZ"
   description = "citanz dev EC2 - web in, all outbound"
@@ -37,11 +32,6 @@ resource "aws_security_group" "website" {
   lifecycle {
     prevent_destroy = true
   }
-}
-
-import {
-  to = aws_instance.website
-  id = "i-06b5c2c7c5f4a163c"
 }
 
 resource "aws_instance" "website" {
@@ -81,11 +71,6 @@ resource "aws_instance" "website" {
   }
 }
 
-import {
-  to = aws_eip.website
-  id = "eipalloc-0348ff8807dca7ad2"
-}
-
 resource "aws_eip" "website" {
   domain   = "vpc"
   instance = aws_instance.website.id
@@ -97,11 +82,6 @@ resource "aws_eip" "website" {
   lifecycle {
     prevent_destroy = true
   }
-}
-
-import {
-  to = aws_route53_record.website
-  id = "Z08755273IMSLT13G5UZ_dev.cita.org.nz_A"
 }
 
 resource "aws_route53_record" "website" {

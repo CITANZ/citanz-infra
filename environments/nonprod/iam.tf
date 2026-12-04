@@ -1,8 +1,3 @@
-import {
-  to = aws_iam_role.website
-  id = "citanz-dev-ec2"
-}
-
 resource "aws_iam_role" "website" {
   name                 = "citanz-dev-ec2"
   description          = "citanz dev EC2 instance role, Session Manager access and no SSH"
@@ -17,22 +12,12 @@ resource "aws_iam_role" "website" {
   }
 }
 
-import {
-  to = aws_iam_instance_profile.website
-  id = "citanz-dev-ec2"
-}
-
 resource "aws_iam_instance_profile" "website" {
   name = "citanz-dev-ec2"
   role = aws_iam_role.website.name
   lifecycle {
     prevent_destroy = true
   }
-}
-
-import {
-  to = aws_iam_role_policy_attachment.website_ssm
-  id = "citanz-dev-ec2/arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
 resource "aws_iam_role_policy_attachment" "website_ssm" {
@@ -59,12 +44,6 @@ locals {
       { Sid = "DenyOtherParameters", Effect = "Deny", Action = "ssm:GetParameter*", NotResource = local.website_parameter_arns }
     ] }
   }
-}
-
-import {
-  for_each = local.website_inline_policies
-  to       = aws_iam_role_policy.website[each.key]
-  id       = "citanz-dev-ec2:${each.key}"
 }
 
 resource "aws_iam_role_policy" "website" {

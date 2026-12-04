@@ -24,11 +24,6 @@ provider "aws" {
 }
 
 # Existing network resources retain their original state addresses.
-import {
-  to = aws_vpc.shared
-  id = "vpc-081525b425eeda552"
-}
-
 resource "aws_vpc" "shared" {
   cidr_block           = "10.20.0.0/24"
   enable_dns_support   = true
@@ -43,11 +38,6 @@ resource "aws_vpc" "shared" {
   lifecycle {
     prevent_destroy = true
   }
-}
-
-import {
-  to = aws_subnet.website_public_2a
-  id = "subnet-0532e618a85238b9e"
 }
 
 resource "aws_subnet" "website_public_2a" {
@@ -75,11 +65,6 @@ output "website_public_subnet_id" {
   value = aws_subnet.website_public_2a.id
 }
 
-import {
-  to = aws_internet_gateway.shared
-  id = "igw-0768ed5fea519f9da"
-}
-
 resource "aws_internet_gateway" "shared" {
   vpc_id = aws_vpc.shared.id
 
@@ -92,11 +77,6 @@ resource "aws_internet_gateway" "shared" {
   lifecycle {
     prevent_destroy = true
   }
-}
-
-import {
-  to = aws_route_table.public
-  id = "rtb-07ad9900d844975d9"
 }
 
 resource "aws_route_table" "public" {
@@ -113,30 +93,15 @@ resource "aws_route_table" "public" {
   }
 }
 
-import {
-  to = aws_route.public_internet
-  id = "rtb-07ad9900d844975d9_0.0.0.0/0"
-}
-
 resource "aws_route" "public_internet" {
   route_table_id         = aws_route_table.public.id
   destination_cidr_block = "0.0.0.0/0"
   gateway_id             = aws_internet_gateway.shared.id
 }
 
-import {
-  to = aws_route_table_association.website_public_2a
-  id = "subnet-0532e618a85238b9e/rtb-07ad9900d844975d9"
-}
-
 resource "aws_route_table_association" "website_public_2a" {
   subnet_id      = aws_subnet.website_public_2a.id
   route_table_id = aws_route_table.public.id
-}
-
-import {
-  to = aws_vpc_endpoint.s3
-  id = "vpce-0fd942b4c10c71811"
 }
 
 resource "aws_vpc_endpoint" "s3" {
