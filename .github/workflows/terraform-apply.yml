@@ -49,26 +49,15 @@ jobs:
           terraform -chdir="$root_dir" init -input=false -no-color > "$RUNNER_TEMP/tf-init.log" 2>&1 || { echo 'Terraform init failed.' >&2; exit 1; }
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$RUNNER_TEMP/tfplan.enc" -out "$RUNNER_TEMP/tfplan" -pass env:PLAN_ENCRYPTION_KEY
           terraform -chdir="$root_dir" show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tfplan.json"
-          # This temporary guard permits only the seven identified state imports.
-          # CloudFormation must first have relinquished all three resources.
-          for stack in citanz-dev-ec2-role citanz-dns-dev-cita-org-nz; do
-            aws cloudformation list-stack-resources --stack-name "$stack" --output json > "$RUNNER_TEMP/cfn-resources.json"
-            jq -e '[.StackResourceSummaries[] | select((.LogicalResourceId == "Role" or .LogicalResourceId == "InstanceProfile" or .LogicalResourceId == "HostedZone") and .ResourceStatus != "DELETE_COMPLETE")] | length == 0' "$RUNNER_TEMP/cfn-resources.json" > /dev/null || { echo "CloudFormation still owns resources in $stack" >&2; exit 1; }
-          done
+          # Restrict mutations to the one previously approved CIDR operation;
+          # no imports, forgets, updates or deletes are permitted.
           if ! jq -e '
-            ([.resource_changes[]? | select(.change.importing != null) | [.address, .change.importing.id]] | sort) == ([
-              ["aws_iam_role.website", "citanz-dev-ec2"],
-              ["aws_iam_instance_profile.website", "citanz-dev-ec2"],
-              ["aws_iam_role_policy_attachment.website_ssm", "citanz-dev-ec2/arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"],
-              ["aws_iam_role_policy.website[\"s3-db-storage\"]", "citanz-dev-ec2:s3-db-storage"],
-              ["aws_iam_role_policy.website[\"ses-send\"]", "citanz-dev-ec2:ses-send"],
-              ["aws_iam_role_policy.website[\"ssm-parameters\"]", "citanz-dev-ec2:ssm-parameters"],
-              ["aws_route53_zone.dev", "Z08755273IMSLT13G5UZ"]
-            ] | sort) and
-            ([.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])] | length == 0)
+            ([.resource_changes[]? | select(.change.importing != null)] | length == 0) and
+            ([.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])
+              | select((.address == "aws_vpc_ipv4_cidr_block_association.secondary" and .change.actions == ["create"] and .change.after.vpc_id == "vpc-081525b425eeda552" and .change.after.cidr_block == "10.20.1.0/24") | not)] | length == 0)
           ' "$RUNNER_TEMP/tfplan.json" > /dev/null; then
-            echo 'Plan does not match the approved import-only handoff.' >&2; exit 1
+            echo 'Plan contains actions outside the approved CIDR association.' >&2; exit 1
           fi
           terraform -chdir="$root_dir" apply -input=false -no-color "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tf-apply.log" 2>&1 || { echo 'Terraform apply failed; inspect securely on an authorized runner.' >&2; exit 1; }
           echo 'Terraform reviewed plan applied.' >> "$GITHUB_STEP_SUMMARY"
-          rm -f "$RUNNER_TEMP/tfplan" "$RUNNER_TEMP/tfplan.json" "$RUNNER_TEMP/tf-init.log" "$RUNNER_TEMP/tf-apply.log" "$RUNNER_TEMP/cfn-resources.json"
+          rm -f "$RUNNER_TEMP/tfplan" "$RUNNER_TEMP/tfplan.json" "$RUNNER_TEMP/tf-init.log" "$RUNNER_TEMP/tf-apply.log"
