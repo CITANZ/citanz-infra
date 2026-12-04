@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$ROOT" in
-            network) root_dir=environments/nonprod/network ;;
+            nonprod) root_dir=environments/nonprod ;;
             citanz-dev-existing) root_dir=environments/nonprod/workloads/citanz-dev-existing ;;
             *) echo 'Unsupported Terraform root' >&2; exit 1 ;;
           esac

@@ -11,7 +11,7 @@ Both account configurations currently use `ap-southeast-2`. Account names descri
 
 - `bootstrap/accounts/citanz-nonprod/` and `bootstrap/accounts/citanz-prod/` are independent Terraform roots.
 - `modules/bootstrap-foundation/` contains common state bucket and GitHub OIDC provider definitions. A module has no independent state.
-- `environments/nonprod/` and `environments/prod/` are reserved for infrastructure roots. Workload-specific roles can live with their workloads; shared roles can live under `iam/`.
+- `environments/nonprod/` is being consolidated into one infrastructure root for shared networking and the website; its legacy website root remains temporarily during state migration. `environments/prod/` remains reserved. Workload IAM remains separately planned under `iam/`.
 - `identity-center/` is reserved for centrally administered permission sets and assignments. Do not manage Identity Center-generated `AWSReservedSSO_*` roles directly.
 
 Each root has its own state and each resource must be managed by exactly one state. Bootstrap and infra state use separate buckets in each account. A separate key is required for each infra root. State may contain sensitive data: restrict access, never commit it to Git, and use locking and bucket versioning.

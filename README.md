@@ -11,10 +11,9 @@ bootstrap/
     citanz-nonprod/  State storage and deployment identity for NONPROD
     citanz-prod/     State storage and deployment identity for PROD
 environments/
-  nonprod/
-    iam/         Shared workload IAM for NONPROD
-    network/     NONPROD networking
-    workloads/   NONPROD applications and their dedicated IAM roles
+  nonprod/       Unified NONPROD Terraform root (network and website)
+    iam/         Reserved for NONPROD IAM
+    workloads/   Temporary source root during state migration
   prod/
     iam/         Shared workload IAM for PROD
     network/     PROD networking
@@ -23,7 +22,7 @@ identity-center/ Optional centralized permission sets and assignments
 modules/         Reusable modules when a clear need exists
 ```
 
-Each leaf directory intended for deployment is a separate Terraform root and must have its own state. A resource must be managed by exactly one root. `bootstrap/accounts/citanz-nonprod` manages the deployed bootstrap resources; the PROD configuration is prepared but not deployed.
+Each Terraform root must have its own state. NONPROD is being consolidated into one root; follow the state migration runbook before applying it. A resource must be managed by exactly one root. `bootstrap/accounts/citanz-nonprod` manages the deployed bootstrap resources; the PROD configuration is prepared but not deployed.
 
 ## Getting started
 
