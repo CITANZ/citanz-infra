@@ -1,12 +1,3 @@
-locals {
-  terraform_role_subject = "repo:CITANZ@38709317/citanz-infra@1471583259:environment:nonprod"
-  terraform_state_keys   = ["network/terraform.tfstate"]
-  terraform_workflows = {
-    plan  = "CITANZ/citanz-infra/.github/workflows/terraform-plan.yml@refs/heads/main"
-    apply = "CITANZ/citanz-infra/.github/workflows/terraform-apply.yml@refs/heads/main"
-  }
-}
-
 resource "aws_iam_role" "github_terraform" {
   for_each = local.terraform_workflows
 
@@ -90,11 +81,6 @@ resource "aws_iam_role_policy" "github_terraform" {
         Resource = [for key in local.terraform_state_keys : "${module.foundation.infra_bucket_arn}/${key}"]
     }] : [])
   })
-}
-
-output "github_terraform_nonprod_role_arns" {
-  description = "OIDC roles for the protected NONPROD Terraform reusable workflows."
-  value       = { for name, role in aws_iam_role.github_terraform : name => role.arn }
 }
 
 # The first approved infrastructure mutation is limited to associating a CIDR

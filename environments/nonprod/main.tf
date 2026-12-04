@@ -1,28 +1,3 @@
-terraform {
-  required_version = ">= 1.10.0, < 2.0.0"
-
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 6.0"
-    }
-  }
-
-  backend "s3" {
-    bucket              = "citanz-nonprod-infra-tfstate-320013858432"
-    key                 = "network/terraform.tfstate"
-    region              = "ap-southeast-2"
-    encrypt             = true
-    use_lockfile        = true
-    allowed_account_ids = ["320013858432"]
-  }
-}
-
-provider "aws" {
-  region              = "ap-southeast-2"
-  allowed_account_ids = ["320013858432"]
-}
-
 # Existing network resources retain their original state addresses.
 resource "aws_vpc" "shared" {
   cidr_block           = "10.20.0.0/24"
@@ -55,14 +30,6 @@ resource "aws_subnet" "website_public_2a" {
   lifecycle {
     prevent_destroy = true
   }
-}
-
-output "vpc_id" {
-  value = aws_vpc.shared.id
-}
-
-output "website_public_subnet_id" {
-  value = aws_subnet.website_public_2a.id
 }
 
 resource "aws_internet_gateway" "shared" {
