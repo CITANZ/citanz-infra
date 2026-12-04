@@ -1,7 +1,5 @@
-# Existing citanz-dev website
+# Existing website state: temporary migration source
 
-This root manages the existing EC2 instance, security group, Elastic IP and `dev.cita.org.nz` A record. They were retained from the `citanz-dev-ec2` CloudFormation stack and imported through GitHub Actions on 2026-12-03. The associated network is in the separate NONPROD network root. The IAM role, instance profile and hosted zone remain managed by their separate CloudFormation stacks.
+This temporary root contains `removed` blocks with `destroy = false` for the existing website resources. Its remote state still owns those resources until the migration workflow applies the reviewed source plan. The blocks remove Terraform tracking, not the AWS objects.
 
-The EC2 stores database and uploaded files on its root volume. User-data changes are temporarily ignored to avoid modifying the running instance; review and migrate its launch bootstrap before replacing it. The existing `ManagedBy=cloudformation` tag has intentionally been preserved for a zero-change import and should be corrected in a separately reviewed change. See [the handoff record](../../../../docs/citanz-dev-cloudformation-handoff-log.md).
-
-Future website changes use this existing workload root. Review all plans; do not apply locally. The GitHub apply workflow and mutation permissions are not yet configured for routine infrastructure changes.
+The destination configuration is in `environments/nonprod`. Do not apply either root out of the documented order. See [the migration runbook](../../../../docs/nonprod-unified-state-migration.md). After successful migration, this temporary root can be removed in a separate reviewed change.

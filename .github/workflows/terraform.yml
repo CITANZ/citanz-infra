@@ -14,7 +14,7 @@ on:
         type: choice
         required: true
         options:
-          - network
+          - nonprod
           - citanz-dev-existing
       apply:
         description: Apply the reviewed plan (requires platform safeguards)
@@ -24,7 +24,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: terraform-${{ inputs.target_environment }}-${{ inputs.root }}
+  group: terraform-${{ inputs.target_environment }}
   cancel-in-progress: false
 
 jobs:

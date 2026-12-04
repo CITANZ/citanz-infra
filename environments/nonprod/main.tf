@@ -23,7 +23,7 @@ provider "aws" {
   allowed_account_ids = ["320013858432"]
 }
 
-# Import is only a proposed plan until CloudFormation relinquishes ownership.
+# Existing network resources retain their original state addresses.
 import {
   to = aws_vpc.shared
   id = "vpc-081525b425eeda552"
