@@ -1,9 +1,6 @@
 locals {
   terraform_role_subject = "repo:CITANZ@38709317/citanz-infra@1471583259:environment:nonprod"
-  terraform_state_keys = [
-    "network/terraform.tfstate",
-    "workloads/citanz-dev-existing/terraform.tfstate",
-  ]
+  terraform_state_keys   = ["network/terraform.tfstate"]
   terraform_workflows = {
     plan  = "CITANZ/citanz-infra/.github/workflows/terraform-plan.yml@refs/heads/main"
     apply = "CITANZ/citanz-infra/.github/workflows/terraform-apply.yml@refs/heads/main"
@@ -54,7 +51,7 @@ resource "aws_iam_role_policy" "github_terraform" {
         Effect    = "Allow"
         Action    = ["s3:ListBucket"]
         Resource  = module.foundation.infra_bucket_arn
-        Condition = { StringLike = { "s3:prefix" = ["network/*", "workloads/citanz-dev-existing/*"] } }
+        Condition = { StringLike = { "s3:prefix" = ["network/*"] } }
       },
       {
         Sid      = "ReadState"

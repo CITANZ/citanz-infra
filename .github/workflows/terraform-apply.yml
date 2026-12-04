@@ -6,9 +6,6 @@ on:
       target_environment:
         type: string
         required: true
-      root:
-        type: string
-        required: true
     secrets:
       plan_encryption_key:
         required: true
@@ -38,56 +35,28 @@ jobs:
           allowed-account-ids: ${{ fromJSON('{"nonprod":"320013858432"}')[inputs.target_environment] }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: terraform-plan-${{ inputs.target_environment }}-${{ github.run_id }}-${{ inputs.root }}
+          name: terraform-plan-${{ inputs.target_environment }}-${{ github.run_id }}
           path: ${{ runner.temp }}
       - name: Verify CloudFormation handoff and apply reviewed plan
         env:
-          ROOT: ${{ inputs.root }}
           PLAN_ENCRYPTION_KEY: ${{ secrets.plan_encryption_key }}
         shell: bash
         run: |
           set -euo pipefail
-          case "$ROOT" in
-            nonprod) root_dir=environments/nonprod ;;
-            citanz-dev-existing) root_dir=environments/nonprod/workloads/citanz-dev-existing ;;
-            *) echo 'Unsupported Terraform root' >&2; exit 1 ;;
-          esac
+          root_dir=environments/nonprod
           [ -n "$PLAN_ENCRYPTION_KEY" ] || { echo 'Plan encryption key is required.' >&2; exit 1; }
-          # Missing/inaccessible stack is a failure, never evidence of handoff.
-          stack_resources=$(aws cloudformation list-stack-resources --stack-name citanz-dev-ec2 --output json)
-          if ! jq -e '[.StackResourceSummaries[] | select(.ResourceStatus != "DELETE_COMPLETE" and .ResourceStatus != "DELETE_SKIPPED") | select(.LogicalResourceId != "HandoffMarker" or .ResourceType != "AWS::CloudFormation::WaitConditionHandle" or .ResourceStatus != "CREATE_COMPLETE")] | length == 0' <<< "$stack_resources" >/dev/null; then
-            echo 'CloudFormation still owns stack resources; apply is blocked.' >&2; exit 1
-          fi
           umask 077
-          if [ "$ROOT" = "nonprod" ]; then
-            # Import only after the source state has relinquished all managed objects.
-            aws s3api get-object --bucket citanz-nonprod-infra-tfstate-320013858432 --key workloads/citanz-dev-existing/terraform.tfstate "$RUNNER_TEMP/source-state.json" > /dev/null
-            jq -e '[.resources[]? | select(.mode == "managed")] | length == 0' "$RUNNER_TEMP/source-state.json" > /dev/null || { echo 'Source state still manages resources; target apply blocked.' >&2; exit 1; }
-            rm -f "$RUNNER_TEMP/source-state.json"
-          fi
           terraform -chdir="$root_dir" init -input=false -no-color > "$RUNNER_TEMP/tf-init.log" 2>&1 || { echo 'Terraform init failed.' >&2; exit 1; }
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$RUNNER_TEMP/tfplan.enc" -out "$RUNNER_TEMP/tfplan" -pass env:PLAN_ENCRYPTION_KEY
           terraform -chdir="$root_dir" show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tfplan.json"
-          if ! jq -e --arg root "$ROOT" '
-            [.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])
-              | select((
-                  ($root == "nonprod" and .address == "aws_vpc_ipv4_cidr_block_association.secondary" and .change.actions == ["create"] and .change.after.vpc_id == "vpc-081525b425eeda552" and .change.after.cidr_block == "10.20.1.0/24") or
-                  ($root == "citanz-dev-existing" and .change.actions == ["forget"] and (.address as $addr | ["aws_security_group.website", "aws_instance.website", "aws_eip.website", "aws_route53_record.website"] | index($addr)) != null)
-                ) | not)] | length == 0
-          ' "$RUNNER_TEMP/tfplan.json" >/dev/null; then
-            echo 'Plan contains actions outside the explicitly approved migration and CIDR changes.' >&2; exit 1
-          fi
-          if [ "$ROOT" = "nonprod" ]; then
-            # Only the exact four existing website objects may be imported.
-            jq -e '
-              [.resource_changes[]? | select(.change.importing != null) | {address, id: .change.importing.id}] | sort_by(.address) |
-              . == [] or . == [
-                {address:"aws_eip.website",id:"eipalloc-0348ff8807dca7ad2"},
-                {address:"aws_instance.website",id:"i-06b5c2c7c5f4a163c"},
-                {address:"aws_route53_record.website",id:"Z08755273IMSLT13G5UZ_dev.cita.org.nz_A"},
-                {address:"aws_security_group.website",id:"sg-08ae9e4b30fc41bca"}
-              ]
-            ' "$RUNNER_TEMP/tfplan.json" > /dev/null || { echo 'Unexpected import set.' >&2; exit 1; }
+          # Restrict mutations to the one previously approved CIDR operation;
+          # no imports, forgets, updates or deletes are permitted.
+          if ! jq -e '
+            ([.resource_changes[]? | select(.change.importing != null)] | length == 0) and
+            ([.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])
+              | select((.address == "aws_vpc_ipv4_cidr_block_association.secondary" and .change.actions == ["create"] and .change.after.vpc_id == "vpc-081525b425eeda552" and .change.after.cidr_block == "10.20.1.0/24") | not)] | length == 0)
+          ' "$RUNNER_TEMP/tfplan.json" > /dev/null; then
+            echo 'Plan contains actions outside the approved CIDR association.' >&2; exit 1
           fi
           terraform -chdir="$root_dir" apply -input=false -no-color "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tf-apply.log" 2>&1 || { echo 'Terraform apply failed; inspect securely on an authorized runner.' >&2; exit 1; }
           echo 'Terraform reviewed plan applied.' >> "$GITHUB_STEP_SUMMARY"

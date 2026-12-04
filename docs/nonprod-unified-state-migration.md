@@ -1,6 +1,6 @@
 # NONPROD unified Terraform root migration
 
-Status: prepared, not executed. Bootstrap remains separate. Existing AWS resources must not be recreated or destroyed. GitHub Actions is the only authorized apply path for these workload states.
+Status: completed on 2026-12-04. Bootstrap remains separate. The legacy website root has been retired; its S3 state versions remain available. GitHub Actions remains the authorized apply path for the unified NONPROD root. The execution steps below are retained as historical migration context.
 
 ## Target
 
@@ -32,3 +32,11 @@ These are historical references, not guaranteed to be the latest when the migrat
 ## Failure handling
 
 If the source release succeeds but destination import fails, the four website resources remain running but temporarily unmanaged. Stop further operations and do not rerun an old plan blindly. Determine which bindings actually exist in each state, retain the current state versions, and complete the missing imports or execute a reviewed restoration procedure without creating duplicate ownership. S3 versioning supports recovery but restoring a previous state is itself a state-changing operation and must be performed only after checking both states and the live resources. Do not delete or replace the existing EC2 to resolve a state issue.
+
+## Execution outcome — 2026-12-04
+
+- Source release: [run 47315893482](https://github.com/CITANZ/citanz-infra/actions/runs/47315893482), successful; four state bindings forgotten with `destroy = false`, no AWS resource deletion. The resulting source S3 version is `FxowlCepEfbT9LXPhr6Sm2sIENJYgEzN` and contains no managed resources.
+- Destination import: [run 47316506383](https://github.com/CITANZ/citanz-infra/actions/runs/47316506383), successful; four existing objects imported. The resulting combined state version is `EuVaQ_g2t2qhDZXQVkNRf7rzCIs6OxZR`. Post-import state has 12 managed resource addresses; a fresh plan reported `No changes`.
+- EC2 was `running` with instance and system checks `ok`; SSM was `Online`; public manifest returned HTTP 200. This is not a full business or data-integrity test.
+- The first run's apply job executed even though the repository apply variable was set to `false` after dispatch. Do not assume changing a repository variable cancels or blocks already-started runs; inspect and, if necessary, cancel the specific run. The variable was set to `false` for subsequent runs.
+- The old state object was retained, not deleted. After verification, temporary source configuration and workflow migration paths were removed in the cleanup change; IAM permissions to the retired source state were removed separately via bootstrap.

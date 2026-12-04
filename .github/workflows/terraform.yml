@@ -9,13 +9,6 @@ on:
         required: true
         options:
           - nonprod
-      root:
-        description: Terraform root
-        type: choice
-        required: true
-        options:
-          - nonprod
-          - citanz-dev-existing
       apply:
         description: Apply the reviewed plan (requires platform safeguards)
         type: boolean
@@ -35,7 +28,6 @@ jobs:
       id-token: write
     with:
       target_environment: ${{ inputs.target_environment }}
-      root: ${{ inputs.root }}
     secrets:
       plan_encryption_key: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}
 
@@ -48,6 +40,5 @@ jobs:
       id-token: write
     with:
       target_environment: ${{ inputs.target_environment }}
-      root: ${{ inputs.root }}
     secrets:
       plan_encryption_key: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}

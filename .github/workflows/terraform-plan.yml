@@ -6,9 +6,6 @@ on:
       target_environment:
         type: string
         required: true
-      root:
-        type: string
-        required: true
     secrets:
       plan_encryption_key:
         required: false
@@ -39,16 +36,11 @@ jobs:
       - name: Initialize and plan
         id: plan
         env:
-          ROOT: ${{ inputs.root }}
           PLAN_ENCRYPTION_KEY: ${{ secrets.plan_encryption_key }}
         shell: bash
         run: |
           set -euo pipefail
-          case "$ROOT" in
-            nonprod) root_dir=environments/nonprod ;;
-            citanz-dev-existing) root_dir=environments/nonprod/workloads/citanz-dev-existing ;;
-            *) echo 'Unsupported Terraform root' >&2; exit 1 ;;
-          esac
+          root_dir=environments/nonprod
           umask 077
           terraform -chdir="$root_dir" init -input=false -no-color > "$RUNNER_TEMP/tf-init.log" 2>&1 || { echo 'Terraform init failed; inspect securely on an authorized runner.' >&2; exit 1; }
           terraform -chdir="$root_dir" plan -input=false -no-color -out="$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tf-plan.log" 2>&1 || { echo 'Terraform plan failed; inspect securely on an authorized runner.' >&2; exit 1; }
@@ -63,7 +55,7 @@ jobs:
         if: ${{ steps.plan.outputs.has_key == 'true' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: terraform-plan-${{ inputs.target_environment }}-${{ github.run_id }}-${{ inputs.root }}
+          name: terraform-plan-${{ inputs.target_environment }}-${{ github.run_id }}
           path: ${{ runner.temp }}/tfplan.enc
           if-no-files-found: error
           retention-days: 1
