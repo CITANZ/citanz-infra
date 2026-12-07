@@ -1,6 +1,14 @@
 module "website" {
   source = "../../modules/workloads/website"
 
+  subnet_id          = aws_subnet.website_public_2a.id
+  security_group_ids = [aws_security_group.website.id]
+  ami_id             = "ami-062900c135ab91582"
+  instance_type      = "t3.small"
+  private_ip         = "10.20.0.40"
+  instance_tags      = { Name = "citanz-dev", Environment = "nonprod", Project = "citanz", ManagedBy = "cloudformation" }
+  eip_tags           = { Name = "citanz-dev", Environment = "nonprod", Project = "citanz" }
+
   instance_role_name    = "citanz-dev-ec2"
   instance_profile_name = "citanz-dev-ec2"
   aws_account_id        = "320013858432"
