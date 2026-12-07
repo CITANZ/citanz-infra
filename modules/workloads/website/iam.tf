@@ -1,6 +1,6 @@
 resource "aws_iam_role" "website" {
   name                 = var.instance_role_name
-  description          = "citanz dev EC2 instance role, Session Manager access and no SSH"
+  description          = "CITA EC2 instance role - Session Manager access and no SSH"
   max_session_duration = 3600
   assume_role_policy = jsonencode({
     Version   = "2012-10-17"

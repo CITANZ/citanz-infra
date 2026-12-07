@@ -98,3 +98,17 @@ resource "aws_iam_role_policy" "github_terraform_apply_vpc_cidr" {
     }]
   })
 }
+
+# Temporary, narrowly scoped permission for the reviewed role description update.
+resource "aws_iam_role_policy" "github_terraform_apply_role_description" {
+  name = "update-website-role-description"
+  role = aws_iam_role.github_terraform["apply"].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "iam:UpdateRoleDescription"
+      Resource = "arn:aws:iam::320013858432:role/citanz-dev-ec2"
+    }]
+  })
+}
