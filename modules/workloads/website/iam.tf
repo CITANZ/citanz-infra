@@ -1,19 +1,19 @@
 resource "aws_iam_role" "website" {
-  name                 = "citanz-dev-ec2"
+  name                 = var.instance_role_name
   description          = "citanz dev EC2 instance role, Session Manager access and no SSH"
   max_session_duration = 3600
   assume_role_policy = jsonencode({
     Version   = "2012-10-17"
     Statement = [{ Effect = "Allow", Principal = { Service = "ec2.amazonaws.com" }, Action = "sts:AssumeRole" }]
   })
-  tags = { Project = "citanz", Environment = "nonprod", ManagedBy = "cloudformation" }
+  tags = var.role_tags
   lifecycle {
     prevent_destroy = true
   }
 }
 
 resource "aws_iam_instance_profile" "website" {
-  name = "citanz-dev-ec2"
+  name = var.instance_profile_name
   role = aws_iam_role.website.name
   lifecycle {
     prevent_destroy = true

@@ -40,7 +40,7 @@ resource "aws_instance" "website" {
   subnet_id              = aws_subnet.website_public_2a.id
   private_ip             = "10.20.0.40"
   vpc_security_group_ids = [aws_security_group.website.id]
-  iam_instance_profile   = aws_iam_instance_profile.website.name
+  iam_instance_profile   = module.website.instance_profile_name
 
   credit_specification {
     cpu_credits = "standard"
