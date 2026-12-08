@@ -49,14 +49,18 @@ jobs:
           terraform -chdir="$root_dir" init -input=false -no-color > "$RUNNER_TEMP/tf-init.log" 2>&1 || { echo 'Terraform init failed.' >&2; exit 1; }
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$RUNNER_TEMP/tfplan.enc" -out "$RUNNER_TEMP/tfplan" -pass env:PLAN_ENCRYPTION_KEY
           terraform -chdir="$root_dir" show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tfplan.json"
-          # Restrict mutations to the one previously approved CIDR operation;
-          # no imports, forgets, updates or deletes are permitted.
+          # Only permit the reviewed QA parameter path update.
           if ! jq -e '
             ([.resource_changes[]? | select(.change.importing != null)] | length == 0) and
             ([.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])
-              | select((.address == "aws_vpc_ipv4_cidr_block_association.secondary" and .change.actions == ["create"] and .change.after.vpc_id == "vpc-081525b425eeda552" and .change.after.cidr_block == "10.20.1.0/24") | not)] | length == 0)
+              | select((.address == "module.website_qa.aws_iam_role_policy.website[\"ssm-parameters\"]" and
+                        .change.actions == ["update"] and
+                        .change.before.role == "citanz-qa-ec2" and .change.after.role == "citanz-qa-ec2" and
+                        .change.before.name == "ssm-parameters" and .change.after.name == "ssm-parameters" and
+                        ((.change.before.policy | fromjson | tostring | gsub("parameter/citanz/dev"; "parameter/citanz/qa/website/citanz-qa") | fromjson) == (.change.after.policy | fromjson)) and
+                        ((.change.before | del(.policy)) == (.change.after | del(.policy)))) | not)] | length == 0)
           ' "$RUNNER_TEMP/tfplan.json" > /dev/null; then
-            echo 'Plan contains actions outside the approved CIDR association.' >&2; exit 1
+            echo 'Plan contains actions outside the approved QA parameter migration.' >&2; exit 1
           fi
           terraform -chdir="$root_dir" apply -input=false -no-color "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tf-apply.log" 2>&1 || { echo 'Terraform apply failed; inspect securely on an authorized runner.' >&2; exit 1; }
           echo 'Terraform reviewed plan applied.' >> "$GITHUB_STEP_SUMMARY"

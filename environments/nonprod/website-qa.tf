@@ -13,12 +13,11 @@ module "website_qa" {
   instance_profile_name = "citanz-qa-ec2"
   aws_account_id        = "320013858432"
   aws_region            = "ap-southeast-2"
-  # Match the existing DEV instance's permissions during initial deployment testing.
-  parameter_path     = "/citanz/dev"
-  assets_bucket_name = "cita-assets-db-storage"
-  s3_write_prefix    = "desensitised"
-  ses_sender_domain  = "dev.cita.org.nz"
-  role_tags          = local.website_qa_tags
+  parameter_path        = "/citanz/qa/website/citanz-qa"
+  assets_bucket_name    = "cita-assets-db-storage"
+  s3_write_prefix       = "desensitised"
+  ses_sender_domain     = "dev.cita.org.nz"
+  role_tags             = local.website_qa_tags
 
   user_data = <<-SCRIPT
     #!/bin/bash

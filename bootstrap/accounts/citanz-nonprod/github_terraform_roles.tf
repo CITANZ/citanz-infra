@@ -120,3 +120,18 @@ resource "aws_iam_role_policy" "github_terraform_qa_read" {
     ]
   })
 }
+
+# Temporary permission for the QA parameter-path migration. Remove after apply.
+resource "aws_iam_role_policy" "github_terraform_qa_parameter_migration" {
+  name = "update-qa-parameter-policy"
+  role = aws_iam_role.github_terraform["apply"].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "UpdateQaRoleInlinePolicy"
+      Effect   = "Allow"
+      Action   = "iam:PutRolePolicy"
+      Resource = "arn:aws:iam::320013858432:role/citanz-qa-ec2"
+    }]
+  })
+}

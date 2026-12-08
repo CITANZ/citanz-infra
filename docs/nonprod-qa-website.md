@@ -1,8 +1,16 @@
 # NONPROD QA website
 
+## QA parameter path migration (prepared, not yet applied)
+
+QA parameter copies have been created at `/citanz/qa/website/citanz-qa`. The QA role still reads `/citanz/dev` until the prepared Terraform changes are applied; the currently deployed application has not been switched. The copies initially have the same values as DEV and do not provide credential isolation until separately rotated.
+
+QA continues using the existing website module and its IAM role remains in the environment state. Bootstrap temporarily grants the GitHub apply role `iam:PutRolePolicy` for the QA role only. This permission can change any inline policy on that role, so remove it after the migration. The workflow checks the plan permits only the exact QA parameter-path change. DEV is unchanged.
+
+After the role update is applied and verified, deploy QA with `DOMAIN=qa.dev.cita.org.nz`, `PARAMETER_PATH=/citanz/qa/website/citanz-qa`, `MAIL_FROM=noreply@dev.cita.org.nz` and `ENABLE_DAILY_TASKS=false`. Do not pass `--load-data`; that operation reloads the database and assets. Verify access as the QA instance role and confirm a subsequent Terraform plan is empty before removing the temporary permission.
+
 The QA deployment is prepared under the existing NONPROD root and state. The intended instance `citanz-qa` uses the existing website subnet and security group, the existing DEV AMI and instance type, an independent instance role and instance profile, an EIP and `qa.dev.cita.org.nz` in the existing dev hosted zone. Initial user data installs Git and Docker and enables Docker. No application is deployed by this configuration.
 
-The QA role intentionally has the same permissions as DEV, including access to `/citanz/dev` and SES senders at `dev.cita.org.nz`. This is shared access to DEV resources, not isolation; split the parameter path and permissions when QA-specific resources are ready. Never put secrets in user data. Existing instance user data remains ignored by Terraform; the module also ignores later QA user-data edits, so changes need an explicit replacement or configuration-management plan.
+The live QA role currently has access to `/citanz/dev` and SES senders at `dev.cita.org.nz`; the new path is not active until the policy update is applied. Never put secrets in user data. Existing instance user data remains ignored by Terraform; the module also ignores later QA user-data edits, so changes need an explicit replacement or configuration-management plan.
 
 Before deployment, the read-only plan reported 9 additions and no updates or deletions. QA uses `Environment=qa`, `ManagedBy=terraform.citanz-infra`, `Project=CITA Website`, `Name=citanz-qa`.
 
