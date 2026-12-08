@@ -120,3 +120,28 @@ resource "aws_iam_role_policy" "github_terraform_qa_read" {
     ]
   })
 }
+
+# Narrow one-time QA teardown permissions, retained for owner review.
+resource "aws_iam_role_policy" "github_terraform_qa_teardown" {
+  name = "teardown-qa-website"
+  role = aws_iam_role.github_terraform["apply"].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      { Effect = "Allow", Action = "ec2:TerminateInstances", Resource = "arn:aws:ec2:ap-southeast-2:320013858432:instance/i-0e38a6ddd3fcb63cd" },
+      { Effect = "Allow", Action = ["ec2:DisassociateAddress", "ec2:ReleaseAddress"], Resource = ["arn:aws:ec2:ap-southeast-2:320013858432:elastic-ip/eipalloc-0f83286ef1eded2c2", "arn:aws:ec2:ap-southeast-2:320013858432:network-interface/eni-0dbb94b7c9b23147d"] },
+      { Effect = "Allow", Action = ["iam:DeleteRole", "iam:DeleteRolePolicy", "iam:DetachRolePolicy"], Resource = "arn:aws:iam::320013858432:role/citanz-qa-ec2" },
+      { Effect = "Allow", Action = ["iam:RemoveRoleFromInstanceProfile", "iam:DeleteInstanceProfile"], Resource = "arn:aws:iam::320013858432:instance-profile/citanz-qa-ec2" },
+      {
+        Effect   = "Allow"
+        Action   = "route53:ChangeResourceRecordSets"
+        Resource = "arn:aws:route53:::hostedzone/Z08755273IMSLT13G5UZ"
+        Condition = { "ForAllValues:StringEquals" = {
+          "route53:ChangeResourceRecordSetsNormalizedRecordNames" = ["qa.dev.cita.org.nz"]
+          "route53:ChangeResourceRecordSetsRecordTypes"           = ["A"]
+          "route53:ChangeResourceRecordSetsActions"               = ["DELETE"]
+        } }
+      }
+    ]
+  })
+}
