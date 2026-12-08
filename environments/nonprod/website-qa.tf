@@ -25,6 +25,12 @@ module "website_qa" {
     set -euo pipefail
     dnf install -y git docker
     systemctl enable --now docker
+    compose_tmp=$(mktemp)
+    trap 'rm -f "$compose_tmp"' EXIT
+    curl -fsSL -o "$compose_tmp" https://github.com/docker/compose/releases/download/v2.27.0/docker-compose-linux-x86_64
+    echo "f3ba3bf1e4ab18e96c2d36526a075a02a78fb5f8e80d3e3ca9c5bf256d81d0a0  $compose_tmp" | sha256sum -c -
+    install -D -m 0755 "$compose_tmp" /usr/local/lib/docker/cli-plugins/docker-compose
+    docker compose version
   SCRIPT
 }
 
