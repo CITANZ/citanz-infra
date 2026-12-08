@@ -5,6 +5,7 @@ resource "aws_instance" "website" {
   private_ip             = var.private_ip
   vpc_security_group_ids = var.security_group_ids
   iam_instance_profile   = aws_iam_instance_profile.website.name
+  user_data              = var.user_data
 
   credit_specification {
     cpu_credits = "standard"

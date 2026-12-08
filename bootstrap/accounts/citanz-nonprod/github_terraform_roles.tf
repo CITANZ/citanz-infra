@@ -98,3 +98,111 @@ resource "aws_iam_role_policy" "github_terraform_apply_vpc_cidr" {
     }]
   })
 }
+
+# Temporary permissions for the reviewed NONPROD QA instance deployment.
+resource "aws_iam_role_policy" "github_terraform_qa_read" {
+  for_each = aws_iam_role.github_terraform
+  name     = "read-qa-website-identity"
+  role     = each.value.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["iam:GetRole", "iam:ListRolePolicies", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies", "iam:ListInstanceProfilesForRole", "iam:ListRoleTags"]
+        Resource = "arn:aws:iam::320013858432:role/citanz-qa-ec2"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["iam:GetInstanceProfile", "iam:ListInstanceProfileTags"]
+        Resource = "arn:aws:iam::320013858432:instance-profile/citanz-qa-ec2"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy" "github_terraform_qa_apply" {
+  name = "create-qa-website"
+  role = aws_iam_role.github_terraform["apply"].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "CreateQaRole"
+        Effect   = "Allow"
+        Action   = ["iam:CreateRole", "iam:TagRole", "iam:PutRolePolicy"]
+        Resource = "arn:aws:iam::320013858432:role/citanz-qa-ec2"
+      },
+      {
+        Sid       = "AttachSsmPolicy"
+        Effect    = "Allow"
+        Action    = "iam:AttachRolePolicy"
+        Resource  = "arn:aws:iam::320013858432:role/citanz-qa-ec2"
+        Condition = { ArnEquals = { "iam:PolicyARN" = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore" } }
+      },
+      {
+        Sid      = "CreateQaProfile"
+        Effect   = "Allow"
+        Action   = ["iam:CreateInstanceProfile", "iam:AddRoleToInstanceProfile"]
+        Resource = "arn:aws:iam::320013858432:instance-profile/citanz-qa-ec2"
+      },
+      {
+        Sid       = "PassQaRoleToEc2"
+        Effect    = "Allow"
+        Action    = "iam:PassRole"
+        Resource  = "arn:aws:iam::320013858432:role/citanz-qa-ec2"
+        Condition = { StringEquals = { "iam:PassedToService" = "ec2.amazonaws.com" } }
+      },
+      {
+        Sid    = "LaunchQaInstance"
+        Effect = "Allow"
+        Action = "ec2:RunInstances"
+        Resource = [
+          "arn:aws:ec2:ap-southeast-2::image/ami-062900c135ab91582",
+          "arn:aws:ec2:ap-southeast-2:320013858432:subnet/subnet-0532e618a85238b9e",
+          "arn:aws:ec2:ap-southeast-2:320013858432:security-group/sg-08ae9e4b30fc41bca",
+          "arn:aws:ec2:ap-southeast-2:320013858432:instance/*",
+          "arn:aws:ec2:ap-southeast-2:320013858432:volume/*",
+          "arn:aws:ec2:ap-southeast-2:320013858432:network-interface/*"
+        ]
+      },
+      {
+        Sid       = "TagQaComputeOnCreation"
+        Effect    = "Allow"
+        Action    = "ec2:CreateTags"
+        Resource  = "*"
+        Condition = { StringEquals = { "ec2:CreateAction" = ["RunInstances", "AllocateAddress"] } }
+      },
+      {
+        Sid      = "ConfigureQaInstance"
+        Effect   = "Allow"
+        Action   = ["ec2:ModifyInstanceCreditSpecification", "ec2:AssociateAddress"]
+        Resource = ["arn:aws:ec2:ap-southeast-2:320013858432:instance/*", "arn:aws:ec2:ap-southeast-2:320013858432:network-interface/*", "arn:aws:ec2:ap-southeast-2:320013858432:elastic-ip/*"]
+      },
+      {
+        Sid      = "AllocateQaAddress"
+        Effect   = "Allow"
+        Action   = "ec2:AllocateAddress"
+        Resource = "*"
+      },
+      {
+        Sid      = "CreateQaDnsRecord"
+        Effect   = "Allow"
+        Action   = "route53:ChangeResourceRecordSets"
+        Resource = "arn:aws:route53:::hostedzone/Z08755273IMSLT13G5UZ"
+        Condition = {
+          "ForAllValues:StringEquals" = {
+            "route53:ChangeResourceRecordSetsNormalizedRecordNames" = ["qa.dev.cita.org.nz"]
+            "route53:ChangeResourceRecordSetsRecordTypes"           = ["A"]
+            "route53:ChangeResourceRecordSetsActions"               = ["CREATE"]
+          }
+          Null = {
+            "route53:ChangeResourceRecordSetsNormalizedRecordNames" = "false"
+            "route53:ChangeResourceRecordSetsRecordTypes"           = "false"
+            "route53:ChangeResourceRecordSetsActions"               = "false"
+          }
+        }
+      }
+    ]
+  })
+}
