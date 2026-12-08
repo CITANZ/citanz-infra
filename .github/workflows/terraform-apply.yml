@@ -49,25 +49,14 @@ jobs:
           terraform -chdir="$root_dir" init -input=false -no-color > "$RUNNER_TEMP/tf-init.log" 2>&1 || { echo 'Terraform init failed.' >&2; exit 1; }
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$RUNNER_TEMP/tfplan.enc" -out "$RUNNER_TEMP/tfplan" -pass env:PLAN_ENCRYPTION_KEY
           terraform -chdir="$root_dir" show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tfplan.json"
-          # One-time guard: create only the reviewed QA workload and DNS record.
+          # Restrict mutations to the one previously approved CIDR operation;
+          # no imports, forgets, updates or deletes are permitted.
           if ! jq -e '
             ([.resource_changes[]? | select(.change.importing != null)] | length == 0) and
-            ([.resource_changes[]? | select(.previous_address != null)] | length == 0) and
-            ([.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"]) | [.address, .change.actions]] | sort) == ([
-              ["aws_route53_record.website_qa", ["create"]],
-              ["module.website_qa.aws_eip.website", ["create"]],
-              ["module.website_qa.aws_instance.website", ["create"]],
-              ["module.website_qa.aws_iam_role.website", ["create"]],
-              ["module.website_qa.aws_iam_instance_profile.website", ["create"]],
-              ["module.website_qa.aws_iam_role_policy_attachment.website_ssm", ["create"]],
-              ["module.website_qa.aws_iam_role_policy.website[\"s3-db-storage\"]", ["create"]],
-              ["module.website_qa.aws_iam_role_policy.website[\"ses-send\"]", ["create"]],
-              ["module.website_qa.aws_iam_role_policy.website[\"ssm-parameters\"]", ["create"]]
-            ] | sort) and
-            ([.resource_changes[]? | select(.address == "module.website_qa.aws_instance.website" and .change.after.ami == "ami-062900c135ab91582" and .change.after.instance_type == "t3.small" and .change.after.subnet_id == "subnet-0532e618a85238b9e" and .change.after.tags.Name == "citanz-qa" and .change.after.tags.Environment == "qa" and .change.after.tags.ManagedBy == "terraform.citanz-infra" and .change.after.tags.Project == "CITA Website")] | length == 1) and
-            ([.resource_changes[]? | select(.address == "aws_route53_record.website_qa" and .change.after.zone_id == "Z08755273IMSLT13G5UZ" and .change.after.name == "qa.dev.cita.org.nz" and .change.after.type == "A")] | length == 1)
+            ([.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])
+              | select((.address == "aws_vpc_ipv4_cidr_block_association.secondary" and .change.actions == ["create"] and .change.after.vpc_id == "vpc-081525b425eeda552" and .change.after.cidr_block == "10.20.1.0/24") | not)] | length == 0)
           ' "$RUNNER_TEMP/tfplan.json" > /dev/null; then
-            echo 'Plan does not match the approved QA deployment.' >&2; exit 1
+            echo 'Plan contains actions outside the approved CIDR association.' >&2; exit 1
           fi
           terraform -chdir="$root_dir" apply -input=false -no-color "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tf-apply.log" 2>&1 || { echo 'Terraform apply failed; inspect securely on an authorized runner.' >&2; exit 1; }
           echo 'Terraform reviewed plan applied.' >> "$GITHUB_STEP_SUMMARY"
