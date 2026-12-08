@@ -1,6 +1,12 @@
 # NONPROD QA website
 
-## QA parameter path migration
+## Teardown on 2026-12-08
+
+QA resources were destroyed via GitHub Actions run 48053328087: the QA EC2 instance, its root volume and EIP, DNS A record, IAM role, instance profile and attached policies. The six QA Parameter Store values were separately deleted. The DEV instance and shared network were retained. The previous public IP was released and is not reserved for a replacement.
+
+The former configuration is retained as `environments/nonprod/website-qa.tf.disabled`; Terraform does not load it. Recreating QA requires restoring a `.tf` filename, recreating QA parameters, reviewing the new Terraform plan and providing appropriate create permissions. The apply role retains the narrowly scoped `teardown-qa-website` policy at the owner's request for review; its EC2 and EIP permissions reference the deleted resource IDs, and it does not grant permission to create a replacement. The apply gate is disabled and the one-time teardown workflow guard has been removed.
+
+## Historical QA parameter path migration
 
 QA parameter copies have been created at `/citanz/qa/website/citanz-qa`. The QA role can read this path and is denied access to `/citanz/dev`. The copies initially have the same values as DEV and do not provide credential isolation until separately rotated. The running containers retain values from their last deployment until redeployed.
 
