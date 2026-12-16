@@ -6,6 +6,6 @@ On 2026-12-16, a read-only check of account `172346499757` found no `citanz-prod
 
 It manages two state buckets, the account's GitHub OIDC provider, and separate `citanz-infra-prod-plan` / `citanz-infra-prod-apply` roles. Trust is restricted to the `prod` GitHub Environment, `main`, and each role's reusable workflow. The roles can access the PROD infra state key `prod/terraform.tfstate` and its S3 lockfile; apply can write state and manage the named shared VPC. Both roles can discover EC2 resources. Terraform workspaces and additional state keys are not covered.
 
-The shared GitHub Terraform workflow supports PROD with the `prod` environment. Its guard permits only the specified PROD shared VPC creation. The PROD plan role was verified by GitHub Actions run 49768549681; the apply role still needs a workflow test before relying on it.
+The shared GitHub Terraform workflow supports PROD with the `prod` environment. Its guard permits only the specified PROD shared VPC creation. The PROD plan role was verified by GitHub Actions run 49768549681, and both roles were exercised by VPC creation run 49771140806.
 
 See [bootstrap operations](../../../docs/bootstrap.md) and [GitHub Actions and OIDC](../../../docs/github-actions.md) before first deployment.

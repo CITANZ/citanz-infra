@@ -9,7 +9,7 @@ The repository is `CITANZ/citanz-infra`. Its GitHub OIDC subject currently uses 
 
 The `prod` GitHub Environment was checked on 2026-12-16: its deployment branch policy permits `main` and required reviewers are configured, but self-review prevention is disabled. The `main` branch has no branch protection. Verify and strengthen these settings before enabling a production workflow.
 
-The former S3-list test role and workflow have been removed. The GitHub OIDC provider remains shared by dedicated plan and apply roles. PROD bootstrap has been deployed. [PROD plan run 49768549681](https://github.com/CITANZ/citanz-infra/actions/runs/49768549681) successfully assumed the plan role and planned the initially empty PROD root against its S3 backend. The roles can access the PROD `prod/terraform.tfstate` object and its S3 lockfile; apply additionally has state-write access. PROD state storage supports the default workspace only.
+The former S3-list test role and workflow have been removed. The GitHub OIDC provider remains shared by dedicated plan and apply roles. PROD bootstrap has been deployed. [PROD plan run 49768549681](https://github.com/CITANZ/citanz-infra/actions/runs/49768549681) successfully assumed the plan role and planned the initially empty PROD root against its S3 backend. [PROD VPC run 49771140806](https://github.com/CITANZ/citanz-infra/actions/runs/49771140806) successfully exercised both plan and apply roles. The roles can access the PROD `prod/terraform.tfstate` object and its S3 lockfile; apply additionally has state-write access. PROD state storage supports the default workspace only.
 
 ## Shared Terraform workflow
 
