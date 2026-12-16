@@ -1,5 +1,7 @@
 # NONPROD edge test
 
+Deployed by [GitHub Actions run 49778981435](https://github.com/CITANZ/citanz-infra/actions/runs/49778981435). CloudFront distribution `E1L0342YM84BV8` is deployed and the ACM certificate is issued. After deployment, HTTPS returned 200, the explicit WAF test header returned 403, HTTP returned 301, and direct anonymous access to the S3 object returned 403. The response included the configured HSTS, frame, content-type and referrer headers. [Plan run 49780174878](https://github.com/CITANZ/citanz-infra/actions/runs/49780174878) successfully refreshed the resources; a local plan reported no changes.
+
 `edge.nonprod.cita.org.nz` is an isolated test of an ACM certificate in `us-east-1`, CloudFront, global WAF and a private S3 origin. It does not route to the DEV website or test the PHP, login, file upload, EC2 origin, origin TLS or production cutover. DNS is managed in the existing NONPROD hosted zone; that zone remains owned by bootstrap.
 
 The S3 bucket blocks public access and its policy allows reads only from this CloudFront distribution through Origin Access Control. The edge redirects HTTP to HTTPS and uses a response headers policy with HSTS for the test hostname only. This test uses an S3 object and disabled caching; it is not an example of EC2 origin forwarding or authentication.
