@@ -66,11 +66,24 @@ jobs:
               echo 'Plan contains changes outside the approved production VPC.' >&2; exit 1
             fi
           elif ! jq -e '
+            ["aws_acm_certificate.edge_test", "aws_acm_certificate_validation.edge_test",
+             "aws_cloudfront_distribution.edge_test", "aws_cloudfront_origin_access_control.edge_test",
+             "aws_cloudfront_response_headers_policy.edge_test", "aws_route53_record.edge_test[\"A\"]",
+             "aws_route53_record.edge_test[\"AAAA\"]", "aws_route53_record.edge_test_validation",
+             "aws_s3_bucket.edge_test", "aws_s3_bucket_policy.edge_test", "aws_s3_bucket_public_access_block.edge_test",
+             "aws_s3_object.edge_test", "aws_wafv2_web_acl.edge_test"] as $edge |
+            [.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])] as $changes |
             ([.resource_changes[]? | select(.change.importing != null)] | length == 0) and
-            ([.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])
-              | select((.address == "aws_vpc_ipv4_cidr_block_association.secondary" and .change.actions == ["create"] and .change.after.vpc_id == "vpc-081525b425eeda552" and .change.after.cidr_block == "10.20.1.0/24") | not)] | length == 0)
+            (($changes | length) == 0 or
+             (($changes | length) == 1 and ($changes[0] | .address == "aws_vpc_ipv4_cidr_block_association.secondary" and .change.actions == ["create"] and .change.after.vpc_id == "vpc-081525b425eeda552" and .change.after.cidr_block == "10.20.1.0/24")) or
+             (($changes | length) == ($edge | length) and
+              ([$changes[] | select(.change.actions != ["create"] or (.address as $a | $edge | index($a)) == null)] | length == 0) and
+              ([$changes[] | select(.address == "aws_s3_bucket.edge_test" and .change.after.bucket == "citanz-nonprod-edge-test-320013858432")] | length == 1) and
+              ([$changes[] | select(.address == "aws_acm_certificate.edge_test" and .change.after.domain_name == "edge.nonprod.cita.org.nz")] | length == 1) and
+              ([$changes[] | select(.address == "aws_cloudfront_distribution.edge_test" and .change.after.aliases == ["edge.nonprod.cita.org.nz"])] | length == 1) and
+              ([$changes[] | select(.address == "aws_wafv2_web_acl.edge_test" and .change.after.name == "citanz-nonprod-edge-test" and .change.after.scope == "CLOUDFRONT")] | length == 1)))
           ' "$RUNNER_TEMP/tfplan.json" > /dev/null; then
-            echo 'Plan contains actions outside the approved CIDR association.' >&2; exit 1
+            echo 'Plan contains actions outside the approved NONPROD changes.' >&2; exit 1
           fi
           terraform -chdir="$root_dir" apply -input=false -no-color "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tf-apply.log" 2>&1 || { echo 'Terraform apply failed; inspect securely on an authorized runner.' >&2; exit 1; }
           echo 'Terraform reviewed plan applied.' >> "$GITHUB_STEP_SUMMARY"
