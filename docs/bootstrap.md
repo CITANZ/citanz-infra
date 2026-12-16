@@ -5,7 +5,7 @@
 | Account | Bootstrap bucket | Infra bucket | Status |
 | --- | --- | --- | --- |
 | NONPROD `320013858432` | `citanz-nonprod-bootstrap-tfstate-320013858432` | `citanz-nonprod-infra-tfstate-320013858432` | Created; bootstrap state migrated to S3 |
-| PROD `172346499757` | `citanz-prod-bootstrap-tfstate-172346499757` | `citanz-prod-infra-tfstate-172346499757` | Planned names; not created |
+| PROD `172346499757` | `citanz-prod-bootstrap-tfstate-172346499757` | `citanz-prod-infra-tfstate-172346499757` | Configuration prepared; account state must be checked before deployment |
 
 Each account root supplies `aws_account_id` through its checked-in `terraform.tfvars`; Terraform loads this file automatically. The provider and backend keep explicit account restrictions as independent safeguards. Backend configuration cannot use Terraform input variables, so update it separately if account details change. Account IDs are identifiers, not credentials.
 
@@ -28,7 +28,7 @@ Confirm the caller account is `320013858432`. The provider and backend also chec
 
 ## First-time bootstrap for an account
 
-These steps are relevant to PROD only once its deployment is authorized and reviewed. Configure and log in using the PROD SSO profile; verify account `172346499757`. Inspect existing buckets and IAM OIDC providers before creation; coordinate ownership or import rather than creating duplicates. Review the plan, including IAM trust and permissions, before applying. Creation may incur charges.
+These steps are relevant to PROD only once its deployment is authorized and reviewed. Configure and log in using a PROD SSO profile; verify account `172346499757`. Inspect existing buckets, IAM OIDC providers, and role names before creation; coordinate ownership or import rather than creating duplicates. Review the plan, including IAM trust and permissions, before applying. Creation may incur charges. The current user preference is local plan only; deployment requires a separately authorized execution method.
 
 From `bootstrap/accounts/citanz-prod/`, initially there is no `backend.tf`, so Terraform uses local state:
 
@@ -36,10 +36,9 @@ From `bootstrap/accounts/citanz-prod/`, initially there is no `backend.tf`, so T
 terraform init
 terraform plan -out=bootstrap.tfplan
 terraform show bootstrap.tfplan
-terraform apply bootstrap.tfplan
 ```
 
-The first apply creates both buckets and the configured OIDC identity resources. Keep local state and plan files protected and out of Git. Once successful, securely back up `terraform.tfstate` outside the repository and keep the existing `.terraform` directory for migration:
+The first authorized apply creates both buckets and the configured OIDC identity resources. Keep local state and plan files protected and out of Git. Once successful, securely back up `terraform.tfstate` outside the repository and keep the existing `.terraform` directory for migration:
 
 ```sh
 cp backend.tf.example backend.tf
