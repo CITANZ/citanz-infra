@@ -5,7 +5,7 @@
 | Account | Bootstrap bucket | Infra bucket | Status |
 | --- | --- | --- | --- |
 | NONPROD `320013858432` | `citanz-nonprod-bootstrap-tfstate-320013858432` | `citanz-nonprod-infra-tfstate-320013858432` | Created; bootstrap state migrated to S3 |
-| PROD `172346499757` | `citanz-prod-bootstrap-tfstate-172346499757` | `citanz-prod-infra-tfstate-172346499757` | Configuration prepared; account state must be checked before deployment |
+| PROD `172346499757` | `citanz-prod-bootstrap-tfstate-172346499757` | `citanz-prod-infra-tfstate-172346499757` | Created; bootstrap state migrated to S3 |
 
 Each account root supplies `aws_account_id` through its checked-in `terraform.tfvars`; Terraform loads this file automatically. The provider and backend keep explicit account restrictions as independent safeguards. Backend configuration cannot use Terraform input variables, so update it separately if account details change. Account IDs are identifiers, not credentials.
 
@@ -28,7 +28,7 @@ Confirm the caller account is `320013858432`. The provider and backend also chec
 
 ## First-time bootstrap for an account
 
-These steps are relevant to PROD only once its deployment is authorized and reviewed. Configure and log in using a PROD SSO profile; verify account `172346499757`. Inspect existing buckets, IAM OIDC providers, and role names before creation; coordinate ownership or import rather than creating duplicates. Review the plan, including IAM trust and permissions, before applying. Creation may incur charges. The current user preference is local plan only; deployment requires a separately authorized execution method.
+PROD bootstrap has now been applied and migrated to S3. Do not repeat the following first-time steps in the existing account. For a different new account, verify the account, inventory existing resources, and review the plan before any authorized deployment. The user's default preference is local plan only; local apply requires explicit authorization.
 
 From `bootstrap/accounts/citanz-prod/`, initially there is no `backend.tf`, so Terraform uses local state:
 
