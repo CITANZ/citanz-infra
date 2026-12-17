@@ -8,6 +8,7 @@ resource "aws_iam_role_policy" "edge_test_read" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
+      { Effect = "Allow", Action = "ec2:GetManagedPrefixListEntries", Resource = "arn:aws:ec2:ap-southeast-2:aws:prefix-list/pl-b8a742d1" },
       { Effect = "Allow", Action = ["acm:DescribeCertificate", "acm:ListTagsForCertificate"], Resource = "arn:aws:acm:us-east-1:320013858432:certificate/*" },
       { Effect = "Allow", Action = ["cloudfront:GetDistribution", "cloudfront:GetDistributionConfig", "cloudfront:GetOriginAccessControl", "cloudfront:GetOriginAccessControlConfig", "cloudfront:GetResponseHeadersPolicy", "cloudfront:GetResponseHeadersPolicyConfig", "cloudfront:GetVpcOrigin", "cloudfront:ListTagsForResource"], Resource = "*" },
       { Effect = "Allow", Action = ["wafv2:GetWebACL", "wafv2:ListTagsForResource"], Resource = ["arn:aws:wafv2:us-east-1:320013858432:global/webacl/citanz-nonprod-edge-test/*", "arn:aws:wafv2:us-east-1:320013858432:global/webacl/citanz-qa-website/*"] },
