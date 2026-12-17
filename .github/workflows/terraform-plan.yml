@@ -47,7 +47,7 @@ jobs:
           esac
           umask 077
           terraform -chdir="$root_dir" init -input=false -no-color > "$RUNNER_TEMP/tf-init.log" 2>&1 || { echo 'Terraform init failed; inspect securely on an authorized runner.' >&2; exit 1; }
-          terraform -chdir="$root_dir" plan -input=false -no-color -out="$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tf-plan.log" 2>&1 || { echo 'Terraform plan failed; inspect securely on an authorized runner.' >&2; exit 1; }
+          terraform -chdir="$root_dir" plan -input=false -no-color -out="$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tf-plan.log" 2>&1 || { echo 'Terraform plan failed. Diagnostic headings:' >&2; grep -E '^Error:' "$RUNNER_TEMP/tf-plan.log" >&2 || true; exit 1; }
           terraform -chdir="$root_dir" show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tfplan.json"
           jq -r '.resource_changes[]? | "\(.address): \(.change.actions | join(","))\(if .change.importing then " (import)" else "" end)"' "$RUNNER_TEMP/tfplan.json" >> "$GITHUB_STEP_SUMMARY"
           if [ -n "$PLAN_ENCRYPTION_KEY" ]; then
