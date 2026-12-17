@@ -1,22 +1,51 @@
-# Read access remains after the initial deployment so both Terraform roles can
-# refresh these test resources. CloudFront does not support scoping every Get
-# operation to a named resource; no CloudFront writes are granted here.
-resource "aws_iam_role_policy" "edge_test_read" {
-  for_each = aws_iam_role.github_terraform
-  name     = "read-nonprod-edge-test"
-  role     = each.value.name
+# The first approved infrastructure mutation is limited to associating a CIDR
+# with the existing NONPROD shared VPC. It does not grant disassociation.
+resource "aws_iam_role_policy" "github_terraform_apply_vpc_cidr" {
+  name = "associate-shared-vpc-cidr"
+  role = aws_iam_role.github_terraform["apply"].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "AssociateSharedVpcCidr"
+      Effect   = "Allow"
+      Action   = "ec2:AssociateVpcCidrBlock"
+      Resource = "arn:aws:ec2:ap-southeast-2:320013858432:vpc/vpc-081525b425eeda552"
+    }]
+  })
+}
+
+
+# Narrow one-time QA teardown permissions, retained for owner review.
+resource "aws_iam_role_policy" "github_terraform_qa_teardown" {
+  name = "teardown-qa-website"
+  role = aws_iam_role.github_terraform["apply"].id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      { Effect = "Allow", Action = "ec2:GetManagedPrefixListEntries", Resource = "arn:aws:ec2:ap-southeast-2:aws:prefix-list/pl-b8a742d1" },
-      { Effect = "Allow", Action = ["acm:DescribeCertificate", "acm:ListTagsForCertificate"], Resource = "arn:aws:acm:us-east-1:320013858432:certificate/*" },
-      { Effect = "Allow", Action = ["cloudfront:GetDistribution", "cloudfront:GetDistributionConfig", "cloudfront:GetOriginAccessControl", "cloudfront:GetOriginAccessControlConfig", "cloudfront:GetResponseHeadersPolicy", "cloudfront:GetResponseHeadersPolicyConfig", "cloudfront:GetVpcOrigin", "cloudfront:ListTagsForResource"], Resource = "*" },
-      { Effect = "Allow", Action = ["wafv2:GetWebACL", "wafv2:ListTagsForResource"], Resource = ["arn:aws:wafv2:us-east-1:320013858432:global/webacl/citanz-nonprod-edge-test/*", "arn:aws:wafv2:us-east-1:320013858432:global/webacl/citanz-qa-website/*"] },
-      { Effect = "Allow", Action = "route53:ListTagsForResource", Resource = "arn:aws:route53:::hostedzone/Z06411286AKZ7IJ3IEXY" },
-      { Effect = "Allow", Action = ["s3:GetAccelerateConfiguration", "s3:GetBucketAcl", "s3:GetBucketCORS", "s3:GetBucketLogging", "s3:GetBucketObjectLockConfiguration", "s3:GetBucketOwnershipControls", "s3:GetBucketPolicy", "s3:GetBucketPublicAccessBlock", "s3:GetBucketRequestPayment", "s3:GetBucketTagging", "s3:GetBucketVersioning", "s3:GetBucketWebsite", "s3:GetEncryptionConfiguration", "s3:GetLifecycleConfiguration", "s3:GetReplicationConfiguration", "s3:ListBucket"], Resource = "arn:aws:s3:::citanz-nonprod-edge-test-320013858432" },
-      { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectTagging"], Resource = "arn:aws:s3:::citanz-nonprod-edge-test-320013858432/index.html" }
+      { Effect = "Allow", Action = "ec2:TerminateInstances", Resource = "arn:aws:ec2:ap-southeast-2:320013858432:instance/i-0e38a6ddd3fcb63cd" },
+      { Effect = "Allow", Action = ["ec2:DisassociateAddress", "ec2:ReleaseAddress"], Resource = ["arn:aws:ec2:ap-southeast-2:320013858432:elastic-ip/eipalloc-0f83286ef1eded2c2", "arn:aws:ec2:ap-southeast-2:320013858432:network-interface/eni-0dbb94b7c9b23147d"] },
+      { Effect = "Allow", Action = ["iam:DeleteRole", "iam:DeleteRolePolicy", "iam:DetachRolePolicy"], Resource = "arn:aws:iam::320013858432:role/citanz-qa-ec2" },
+      { Effect = "Allow", Action = ["iam:RemoveRoleFromInstanceProfile", "iam:DeleteInstanceProfile"], Resource = "arn:aws:iam::320013858432:instance-profile/citanz-qa-ec2" },
+      {
+        Effect   = "Allow"
+        Action   = "route53:ChangeResourceRecordSets"
+        Resource = "arn:aws:route53:::hostedzone/Z08755273IMSLT13G5UZ"
+        Condition = { "ForAllValues:StringEquals" = {
+          "route53:ChangeResourceRecordSetsNormalizedRecordNames" = ["qa.dev.cita.org.nz"]
+          "route53:ChangeResourceRecordSetsRecordTypes"           = ["A"]
+          "route53:ChangeResourceRecordSetsActions"               = ["DELETE"]
+        } }
+      }
     ]
   })
+}
+
+module "shared_vpc_permissions" {
+  source          = "../../../modules/bootstrap-vpc-permissions"
+  apply_role_name = aws_iam_role.github_terraform["apply"].name
+  account_id      = var.aws_account_id
+  region          = "ap-southeast-2"
+  vpc_name        = "citanz-nonprod-shared-vpc"
 }
 
 # Create-only permissions for the reviewed NONPROD edge deployment. Retained

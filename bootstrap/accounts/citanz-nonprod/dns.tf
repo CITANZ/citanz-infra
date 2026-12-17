@@ -3,8 +3,8 @@ resource "aws_route53_zone" "nonprod" {
   comment = "Public DNS zone for NONPROD workloads"
 
   tags = {
-    Name    = "nonprod.cita.org.nz"
-    Purpose = "NonproductionDNS"
+    Name             = "nonprod.cita.org.nz"
+    Purpose          = "NonproductionDNS"
     EnvironmentClass = "nonprod"
   }
 
