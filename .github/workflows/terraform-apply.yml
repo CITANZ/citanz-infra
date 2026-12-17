@@ -72,6 +72,16 @@ jobs:
              "aws_route53_record.edge_test[\"AAAA\"]", "aws_route53_record.edge_test_validation",
              "aws_s3_bucket.edge_test", "aws_s3_bucket_policy.edge_test", "aws_s3_bucket_public_access_block.edge_test",
              "aws_s3_object.edge_test", "aws_wafv2_web_acl.edge_test"] as $edge |
+            ["aws_acm_certificate.qa", "aws_acm_certificate_validation.qa", "aws_cloudfront_distribution.qa",
+             "aws_cloudfront_response_headers_policy.qa", "aws_route53_record.qa_cloudfront[\"A\"]",
+             "aws_route53_record.qa_cloudfront[\"AAAA\"]", "aws_route53_record.qa_validation",
+             "aws_route53_record.website_qa", "aws_security_group.qa_acme", "aws_security_group.qa_https",
+             "aws_wafv2_web_acl.qa", "module.website_qa.aws_eip.website",
+             "module.website_qa.aws_iam_instance_profile.website", "module.website_qa.aws_iam_role.website",
+             "module.website_qa.aws_iam_role_policy.website[\"s3-db-storage\"]",
+             "module.website_qa.aws_iam_role_policy.website[\"ses-send\"]",
+             "module.website_qa.aws_iam_role_policy.website[\"ssm-parameters\"]",
+             "module.website_qa.aws_iam_role_policy_attachment.website_ssm", "module.website_qa.aws_instance.website"] as $qa |
             [.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])] as $changes |
             ([.resource_changes[]? | select(.change.importing != null)] | length == 0) and
             (($changes | length) == 0 or
@@ -81,7 +91,13 @@ jobs:
               ([$changes[] | select(.address == "aws_s3_bucket.edge_test" and .change.after.bucket == "citanz-nonprod-edge-test-320013858432")] | length == 1) and
               ([$changes[] | select(.address == "aws_acm_certificate.edge_test" and .change.after.domain_name == "edge.nonprod.cita.org.nz")] | length == 1) and
               ([$changes[] | select(.address == "aws_cloudfront_distribution.edge_test" and .change.after.aliases == ["edge.nonprod.cita.org.nz"])] | length == 1) and
-              ([$changes[] | select(.address == "aws_wafv2_web_acl.edge_test" and .change.after.name == "citanz-nonprod-edge-test" and .change.after.scope == "CLOUDFRONT")] | length == 1)))
+              ([$changes[] | select(.address == "aws_wafv2_web_acl.edge_test" and .change.after.name == "citanz-nonprod-edge-test" and .change.after.scope == "CLOUDFRONT")] | length == 1)) or
+             (($changes | length) == ($qa | length) and
+              ([$changes[] | select(.change.actions != ["create"] or (.address as $a | $qa | index($a)) == null)] | length == 0) and
+              ([$changes[] | select(.address == "aws_acm_certificate.qa" and .change.after.domain_name == "qa.nonprod.cita.org.nz")] | length == 1) and
+              ([$changes[] | select(.address == "aws_cloudfront_distribution.qa" and .change.after.aliases == ["qa.nonprod.cita.org.nz"])] | length == 1) and
+              ([$changes[] | select(.address == "aws_wafv2_web_acl.qa" and .change.after.name == "citanz-qa-website" and .change.after.scope == "CLOUDFRONT")] | length == 1) and
+              ([$changes[] | select(.address == "module.website_qa.aws_instance.website" and .change.after.instance_type == "t3.small" and .change.after.ami == "ami-062900c135ab91582" and .change.after.tags.Name == "citanz-qa")] | length == 1)))
           ' "$RUNNER_TEMP/tfplan.json" > /dev/null; then
             echo 'Plan contains actions outside the approved NONPROD changes.' >&2; exit 1
           fi
