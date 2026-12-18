@@ -74,6 +74,16 @@ jobs:
               [.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])] as $changes |
               ([.resource_changes[]? | select(.change.importing != null)] | length == 0) and
               (($changes | length) == 0 or (
+                ["aws_cloudwatch_metric_alarm.website_system_recovery", "aws_cloudwatch_metric_alarm.website_instance_reboot",
+                 "aws_iam_role_policy.website_backup", "aws_s3_bucket.website_backups",
+                 "aws_s3_bucket_public_access_block.website_backups", "aws_s3_bucket_versioning.website_backups",
+                 "aws_s3_bucket_server_side_encryption_configuration.website_backups"] as $backup |
+                ($changes | length) == ($backup | length) and
+                ([$changes[] | select(.change.actions != ["create"] or (.address as $a | $backup | index($a)) == null)] | length == 0) and
+                ([$changes[] | select(.address == "aws_s3_bucket.website_backups" and .change.after.bucket == "citanz-prod-backups-172346499757")] | length == 1) and
+                ([$changes[] | select(.address == "aws_iam_role_policy.website_backup" and .change.after.role == "citanz-prod-ec2" and .change.after.name == "write-prod-website-backups")] | length == 1) and
+                ([$changes[] | select(.address == "aws_cloudwatch_metric_alarm.website_system_recovery" and .change.after.alarm_actions == ["arn:aws:automate:ap-southeast-2:ec2:recover"])] | length == 1) and
+                ([$changes[] | select(.address == "aws_cloudwatch_metric_alarm.website_instance_reboot" and .change.after.alarm_actions == ["arn:aws:automate:ap-southeast-2:ec2:reboot"])] | length == 1)) or (
                 ($changes | length) == 3 and
                 ([$changes[] | select(.address == "module.website_prod.aws_instance.website" and .change.actions == ["update"] and .change.before.monitoring == false and .change.after.monitoring == true and ((.change.before | del(.monitoring)) == (.change.after | del(.monitoring))))] | length == 1) and
                 ([$changes[] | select(.address == "aws_cloudwatch_metric_alarm.website_system_recovery" and .change.actions == ["create"] and .change.after.alarm_name == "citanz-prod-website-system-recovery" and .change.after.alarm_actions == ["arn:aws:automate:ap-southeast-2:ec2:recover"])] | length == 1) and
