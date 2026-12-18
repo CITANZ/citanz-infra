@@ -1,13 +1,14 @@
 module "website_prod" {
   source = "../../modules/workloads/website"
 
-  subnet_id          = aws_subnet.public_2a.id
-  security_group_ids = [aws_security_group.prod_https.id, aws_security_group.prod_acme.id]
-  ami_id             = "ami-062900c135ab91582"
-  instance_type      = "t3.small"
-  private_ip         = null
-  instance_tags      = local.website_prod_tags
-  eip_tags           = local.website_prod_tags
+  subnet_id           = aws_subnet.public_2a.id
+  security_group_ids  = [aws_security_group.prod_https.id, aws_security_group.prod_acme.id]
+  ami_id              = "ami-062900c135ab91582"
+  instance_type       = "t3.small"
+  detailed_monitoring = true
+  private_ip          = null
+  instance_tags       = local.website_prod_tags
+  eip_tags            = local.website_prod_tags
 
   instance_role_name    = "citanz-prod-ec2"
   instance_profile_name = "citanz-prod-ec2"

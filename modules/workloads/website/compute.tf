@@ -6,6 +6,7 @@ resource "aws_instance" "website" {
   vpc_security_group_ids = var.security_group_ids
   iam_instance_profile   = aws_iam_instance_profile.website.name
   user_data              = var.user_data
+  monitoring             = var.detailed_monitoring
 
   credit_specification {
     cpu_credits = "standard"

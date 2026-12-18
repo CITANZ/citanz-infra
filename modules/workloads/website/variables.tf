@@ -22,6 +22,11 @@ variable "private_ip" { type = string }
 variable "instance_tags" { type = map(string) }
 variable "eip_tags" { type = map(string) }
 
+variable "detailed_monitoring" {
+  type    = bool
+  default = false
+}
+
 variable "user_data" {
   type    = string
   default = null
