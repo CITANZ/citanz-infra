@@ -53,17 +53,37 @@ jobs:
           terraform -chdir="$root_dir" init -input=false -no-color > "$RUNNER_TEMP/tf-init.log" 2>&1 || { echo 'Terraform init failed.' >&2; exit 1; }
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$RUNNER_TEMP/tfplan.enc" -out "$RUNNER_TEMP/tfplan" -pass env:PLAN_ENCRYPTION_KEY
           terraform -chdir="$root_dir" show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tfplan.json"
-          # Restrict mutations to the approved VPC operation per environment.
+          # Restrict mutations to the reviewed production website creation.
           if [ "$TARGET_ENVIRONMENT" = prod ]; then
             if ! jq -e '
+              ["aws_acm_certificate.prod", "aws_acm_certificate_validation.prod",
+               "aws_cloudfront_distribution.prod", "aws_cloudfront_response_headers_policy.prod",
+               "aws_internet_gateway.shared", "aws_route53_record.prod_cloudfront[\"A\"]",
+               "aws_route53_record.prod_cloudfront[\"AAAA\"]", "aws_route53_record.prod_validation",
+               "aws_route53_record.website_prod", "aws_route_table.private", "aws_route_table.public",
+               "aws_route_table_association.private_2a", "aws_route_table_association.public_2a",
+               "aws_s3_bucket.website_assets", "aws_s3_bucket_public_access_block.website_assets",
+               "aws_s3_bucket_server_side_encryption_configuration.website_assets", "aws_s3_bucket_versioning.website_assets",
+               "aws_security_group.prod_acme", "aws_security_group.prod_https", "aws_subnet.private_2a",
+               "aws_subnet.public_2a", "aws_wafv2_web_acl.prod", "module.website_prod.aws_eip.website",
+               "module.website_prod.aws_iam_instance_profile.website", "module.website_prod.aws_iam_role.website",
+               "module.website_prod.aws_iam_role_policy.website[\"s3-db-storage\"]",
+               "module.website_prod.aws_iam_role_policy.website[\"ses-send\"]",
+               "module.website_prod.aws_iam_role_policy.website[\"ssm-parameters\"]",
+               "module.website_prod.aws_iam_role_policy_attachment.website_ssm", "module.website_prod.aws_instance.website"] as $allowed |
+              [.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])] as $changes |
               ([.resource_changes[]? | select(.change.importing != null)] | length == 0) and
-              ([.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])
-                | select((.address == "aws_vpc.shared" and .change.actions == ["create"] and
-                          .change.after.cidr_block == "10.200.1.0/24" and
-                          .change.after.tags.Name == "citanz-prod-shared-vpc" and
-                          .change.after.enable_dns_support == true and .change.after.enable_dns_hostnames == true) | not)] | length == 0)
+              (($changes | length) == 0 or (
+                ($changes | length) == ($allowed | length) and
+                ([$changes[] | select(.change.actions != ["create"] or (.address as $a | $allowed | index($a)) == null)] | length == 0) and
+                ([$changes[] | select(.address == "aws_s3_bucket.website_assets" and .change.after.bucket == "citanz-prod-assets-db-storage")] | length == 1) and
+                ([$changes[] | select(.address == "aws_acm_certificate.prod" and .change.after.domain_name == "prod.cita.org.nz")] | length == 1) and
+                ([$changes[] | select(.address == "aws_cloudfront_distribution.prod" and .change.after.aliases == ["prod.cita.org.nz"])] | length == 1) and
+                ([$changes[] | select(.address == "aws_subnet.public_2a" and .change.after.cidr_block == "10.200.1.0/26")] | length == 1) and
+                ([$changes[] | select(.address == "aws_subnet.private_2a" and .change.after.cidr_block == "10.200.1.64/26")] | length == 1) and
+                ([$changes[] | select(.address == "module.website_prod.aws_instance.website" and .change.after.ami == "ami-062900c135ab91582" and .change.after.instance_type == "t3.small" and .change.after.tags.Name == "citanz-prod")] | length == 1)))
             ' "$RUNNER_TEMP/tfplan.json" > /dev/null; then
-              echo 'Plan contains changes outside the approved production VPC.' >&2; exit 1
+              echo 'Plan contains changes outside the reviewed production website creation.' >&2; exit 1
             fi
           elif ! jq -e '
             ["aws_acm_certificate.edge_test", "aws_acm_certificate_validation.edge_test",

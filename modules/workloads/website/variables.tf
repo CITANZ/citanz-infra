@@ -3,9 +3,15 @@ variable "instance_profile_name" { type = string }
 variable "aws_account_id" { type = string }
 variable "aws_region" { type = string }
 variable "parameter_path" { type = string }
-variable "assets_bucket_name" { type = string }
+variable "assets_bucket_name" {
+  type    = string
+  default = null
+}
 variable "s3_write_prefix" { type = string }
-variable "ses_sender_domain" { type = string }
+variable "ses_sender_domain" {
+  type    = string
+  default = null
+}
 variable "role_tags" { type = map(string) }
 
 variable "subnet_id" { type = string }

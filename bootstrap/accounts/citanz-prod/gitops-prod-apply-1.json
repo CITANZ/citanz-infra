@@ -1,0 +1,206 @@
+{
+  "Id": "IamPolicyAutopilot",
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "acm:AddTagsToCertificate",
+        "acm:DescribeCertificate",
+        "acm:ImportCertificate",
+        "acm:ListTagsForCertificate",
+        "acm:RemoveTagsFromCertificate"
+      ],
+      "Resource": [
+        "arn:aws:acm:us-east-1:172346499757:certificate/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "acm:RequestCertificate"
+      ],
+      "Resource": [
+        "*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateConnectionGroup",
+        "cloudfront:CreateDistribution",
+        "cloudfront:CreateResponseHeadersPolicy",
+        "cloudfront:ListTagsForResource",
+        "cloudfront:TagResource",
+        "cloudfront:UntagResource"
+      ],
+      "Resource": [
+        "*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:GetDistribution",
+        "cloudfront:GetResponseHeadersPolicy",
+        "cloudfront:GetVpcOrigin"
+      ],
+      "Resource": [
+        "arn:aws:cloudfront::172346499757:distribution/*",
+        "arn:aws:cloudfront::172346499757:response-headers-policy/*",
+        "arn:aws:cloudfront::172346499757:vpcorigin/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ec2:AllocateAddress",
+        "ec2:AssignIpv6Addresses",
+        "ec2:AssignPrivateIpAddresses",
+        "ec2:AssociateAddress",
+        "ec2:AssociateIamInstanceProfile",
+        "ec2:AssociateSubnetCidrBlock",
+        "ec2:AttachInternetGateway",
+        "ec2:AuthorizeSecurityGroupEgress",
+        "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:CreateInternetGateway",
+        "ec2:CreateRoute",
+        "ec2:CreateRouteTable",
+        "ec2:CreateSecurityGroup",
+        "ec2:CreateSubnet",
+        "ec2:DescribeInstanceAttribute",
+        "ec2:DescribeVpcAttribute",
+        "ec2:DisassociateIamInstanceProfile",
+        "ec2:DisassociateSubnetCidrBlock",
+        "ec2:EnableVgwRoutePropagation",
+        "ec2:GetPasswordData",
+        "ec2:ModifyInstanceAttribute",
+        "ec2:ModifyInstanceCapacityReservationAttributes",
+        "ec2:ModifyInstanceCpuOptions",
+        "ec2:ModifyInstanceCreditSpecification",
+        "ec2:ModifyInstanceMaintenanceOptions",
+        "ec2:ModifyInstanceMetadataOptions",
+        "ec2:ModifyNetworkInterfaceAttribute",
+        "ec2:ModifyPrivateDnsNameOptions",
+        "ec2:ModifySubnetAttribute",
+        "ec2:ModifyVolume",
+        "ec2:MonitorInstances",
+        "ec2:ReplaceIamInstanceProfileAssociation",
+        "ec2:RevokeSecurityGroupEgress",
+        "ec2:RevokeSecurityGroupIngress",
+        "ec2:StartInstances",
+        "ec2:StopInstances",
+        "ec2:UnassignIpv6Addresses",
+        "ec2:UnassignPrivateIpAddresses",
+        "ec2:UnmonitorInstances"
+      ],
+      "Resource": [
+        "arn:aws:ec2::172346499757:ipam-pool/*",
+        "arn:aws:ec2:ap-southeast-2:172346499757:capacity-reservation/*",
+        "arn:aws:ec2:ap-southeast-2:172346499757:elastic-ip/*",
+        "arn:aws:ec2:ap-southeast-2:172346499757:instance/*",
+        "arn:aws:ec2:ap-southeast-2:172346499757:internet-gateway/*",
+        "arn:aws:ec2:ap-southeast-2:172346499757:ipv4pool-ec2/*",
+        "arn:aws:ec2:ap-southeast-2:172346499757:network-interface/*",
+        "arn:aws:ec2:ap-southeast-2:172346499757:route-table/*",
+        "arn:aws:ec2:ap-southeast-2:172346499757:security-group-rule/*",
+        "arn:aws:ec2:ap-southeast-2:172346499757:security-group/*",
+        "arn:aws:ec2:ap-southeast-2:172346499757:subnet/*",
+        "arn:aws:ec2:ap-southeast-2:172346499757:volume/*",
+        "arn:aws:ec2:ap-southeast-2:172346499757:vpc/*",
+        "arn:aws:ec2:ap-southeast-2:172346499757:vpn-gateway/*",
+        "arn:aws:license-manager:ap-southeast-2:172346499757:license-configuration:*",
+        "arn:aws:resource-groups:ap-southeast-2:172346499757:group/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ec2:AssociateRouteTable",
+        "ec2:CreateTags",
+        "ec2:DeleteTags",
+        "ec2:DescribeAddresses",
+        "ec2:DescribeAddressesAttribute",
+        "ec2:DescribeIamInstanceProfileAssociations",
+        "ec2:DescribeImages",
+        "ec2:DescribeInstanceCreditSpecifications",
+        "ec2:DescribeInstanceTypes",
+        "ec2:DescribeInstances",
+        "ec2:DescribeInternetGateways",
+        "ec2:DescribeLaunchTemplateVersions",
+        "ec2:DescribeLaunchTemplates",
+        "ec2:DescribeNetworkAcls",
+        "ec2:DescribeNetworkInterfaces",
+        "ec2:DescribeRouteTables",
+        "ec2:DescribeSecurityGroups",
+        "ec2:DescribeSpotInstanceRequests",
+        "ec2:DescribeSubnets",
+        "ec2:DescribeTags",
+        "ec2:DescribeVolumes",
+        "ec2:DescribeVolumesModifications",
+        "ec2:DescribeVpcs",
+        "ec2:RunInstances"
+      ],
+      "Resource": [
+        "*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "iam:AddRoleToInstanceProfile",
+        "iam:AttachRolePolicy",
+        "iam:CreateInstanceProfile",
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:DeleteRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:GetInstanceProfile",
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListInstanceProfileTags",
+        "iam:ListInstanceProfilesForRole",
+        "iam:ListRolePolicies",
+        "iam:ListRoleTags",
+        "iam:PutRolePolicy",
+        "iam:RemoveRoleFromInstanceProfile",
+        "iam:TagInstanceProfile",
+        "iam:TagRole",
+        "iam:UntagInstanceProfile",
+        "iam:UntagRole"
+      ],
+      "Resource": [
+        "arn:aws:iam::172346499757:role/citanz-prod-ec2",
+        "arn:aws:iam::172346499757:instance-profile/citanz-prod-ec2"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "iam:PassRole"
+      ],
+      "Resource": [
+        "arn:aws:iam::172346499757:role/citanz-prod-ec2"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "ec2.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "route53:ChangeResourceRecordSets",
+        "route53:GetChange",
+        "route53:GetHostedZone",
+        "route53:ListResourceRecordSets"
+      ],
+      "Resource": [
+        "arn:aws:route53:::hostedzone/Z06651692FXTUTNSM071K",
+        "arn:aws:route53:::change/*"
+      ]
+    }
+  ]
+}

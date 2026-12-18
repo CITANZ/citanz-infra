@@ -14,6 +14,8 @@ This stage does not expand privileges, create a permissions boundary, modify eit
 
 ## Target design
 
+Detailed EC2 and workload IAM guardrails are tracked separately in [workload IAM hardening](workload-iam-hardening.md).
+
 - Retain distinct plan and apply roles per account and restrict their OIDC trust to the appropriate GitHub environment and reusable workflow. Keep PROD environment approval.
 - Organize managed policies around state access, infrastructure discovery, infrastructure lifecycle, and workload IAM. Allow the infrastructure lifecycle actions needed for supported services, scoped to the account, region, hosted zones, or resources where the service permits it; global services need explicit treatment.
 - Create a workload permissions boundary in bootstrap. Allow environment Terraform to create workload roles and policies only with the prescribed boundary and controlled naming/path, constrain `iam:PassRole` to approved roles and services, and protect the boundary, GitOps roles, bootstrap state and OIDC configuration from modification by the environment apply role. Evaluate resource-based policy and service-specific edge cases as well as policy escalation paths.
