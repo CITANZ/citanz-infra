@@ -10,15 +10,16 @@ module "website_prod" {
   instance_tags       = local.website_prod_tags
   eip_tags            = local.website_prod_tags
 
-  instance_role_name    = "citanz-prod-ec2"
-  instance_profile_name = "citanz-prod-ec2"
-  aws_account_id        = "172346499757"
-  aws_region            = "ap-southeast-2"
-  parameter_path        = "/citanz/prod/website/citanz-prod"
-  assets_bucket_name    = local.website_assets_bucket_name
-  s3_write_prefix       = "desensitised"
-  ses_sender_domain     = "cita.org.nz"
-  role_tags             = local.website_prod_tags
+  instance_role_name         = "citanz-prod-ec2"
+  instance_profile_name      = "citanz-prod-ec2"
+  aws_account_id             = "172346499757"
+  aws_region                 = "ap-southeast-2"
+  parameter_path             = "/citanz/prod/website/citanz-prod"
+  assets_bucket_name         = local.website_assets_bucket_name
+  s3_write_prefix            = "desensitised"
+  ses_sender_domain          = "cita.org.nz"
+  ses_configuration_set_name = "my-first-configuration-set"
+  role_tags                  = local.website_prod_tags
 
   user_data = <<-SCRIPT
     #!/bin/bash

@@ -10,9 +10,11 @@ locals {
       { Sid = "WriteDesensitisedOnly", Effect = "Allow", Action = ["s3:PutObject", "s3:AbortMultipartUpload"], Resource = "arn:aws:s3:::${var.assets_bucket_name}/${var.s3_write_prefix}/*" }
     ] }
     }, var.ses_sender_domain == null ? {} : {
-    ses-send = { Version = "2012-10-17", Statement = [
+    ses-send = { Version = "2012-10-17", Statement = concat([
       { Sid = "SendFromDevDomainOnly", Effect = "Allow", Action = ["ses:SendEmail", "ses:SendRawEmail"], Resource = "arn:aws:ses:${var.aws_region}:${var.aws_account_id}:identity/*", Condition = { StringLike = { "ses:FromAddress" = "*@${var.ses_sender_domain}" } } }
-    ] }
+      ], var.ses_configuration_set_name == null ? [] : [
+      { Sid = "UseEmailConfigurationSet", Effect = "Allow", Action = ["ses:SendEmail", "ses:SendRawEmail"], Resource = "arn:aws:ses:${var.aws_region}:${var.aws_account_id}:configuration-set/${var.ses_configuration_set_name}", Condition = { StringLike = { "ses:FromAddress" = "*@${var.ses_sender_domain}" } } }
+    ]) }
     }, {
     ssm-parameters = { Version = "2012-10-17", Statement = [
       { Sid = "ReadDevParameters", Effect = "Allow", Action = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"], Resource = local.website_parameter_arns },

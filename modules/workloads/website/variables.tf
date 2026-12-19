@@ -12,6 +12,10 @@ variable "ses_sender_domain" {
   type    = string
   default = null
 }
+variable "ses_configuration_set_name" {
+  type    = string
+  default = null
+}
 variable "role_tags" { type = map(string) }
 
 variable "subnet_id" { type = string }
