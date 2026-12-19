@@ -74,6 +74,13 @@ jobs:
               [.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])] as $changes |
               ([.resource_changes[]? | select(.change.importing != null)] | length == 0) and
               (($changes | length) == 0 or (
+                ["aws_acm_certificate.website_cutover", "aws_acm_certificate_validation.website_cutover",
+                 "aws_route53_record.website_cutover_validation[\"cita.org.nz\"]",
+                 "aws_route53_record.website_cutover_validation[\"www.cita.org.nz\"]"] as $cert |
+                ($changes | length) == ($cert | length) and
+                ([$changes[] | select(.change.actions != ["create"] or (.address as $a | $cert | index($a)) == null)] | length == 0) and
+                ([$changes[] | select(.address == "aws_acm_certificate.website_cutover" and .change.after.domain_name == "cita.org.nz" and (.change.after.subject_alternative_names | sort) == ["cita.org.nz", "prod.cita.org.nz", "www.cita.org.nz"])] | length == 1)
+              ) or (
                 ($changes | length) == 1 and
                 ($changes[0] | (.change.before.policy | fromjson) as $before |
                   (.change.after.policy | fromjson) as $after |
