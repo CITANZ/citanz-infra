@@ -38,20 +38,3 @@ resource "aws_iam_role_policy" "protect_website_bucket" {
     }]
   })
 }
-
-# One-time replacement of the current PROD instance. Remove after replacement.
-resource "aws_iam_role_policy" "replace_website_instance" {
-  name = "replace-prod-website-instance"
-  role = aws_iam_role.github_terraform["apply"].name
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect   = "Allow"
-      Action   = "ec2:DisassociateAddress"
-      Resource = "*"
-      Condition = {
-        StringEquals = { "aws:RequestedRegion" = "ap-southeast-2" }
-      }
-    }]
-  })
-}
