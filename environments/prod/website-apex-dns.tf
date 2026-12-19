@@ -1,9 +1,3 @@
-# Import the existing apex A record before updating it to the distribution.
-import {
-  to = aws_route53_record.website_apex["A"]
-  id = "Z06651692FXTUTNSM071K_cita.org.nz_A"
-}
-
 resource "aws_route53_record" "website_apex" {
   for_each = toset(["A", "AAAA"])
   zone_id  = data.aws_route53_zone.prod.zone_id
