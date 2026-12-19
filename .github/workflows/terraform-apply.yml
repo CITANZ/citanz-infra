@@ -83,6 +83,15 @@ jobs:
                   ((.change.before | del(.aliases, .viewer_certificate)) == (.change.after | del(.aliases, .viewer_certificate))) and
                   ((.change.before.viewer_certificate[0] | del(.acm_certificate_arn)) == (.change.after.viewer_certificate[0] | del(.acm_certificate_arn))))
               ) or (
+                ($changes | length) == 2 and
+                ([$changes[] | select(.address == "aws_cloudfront_function.website_apex_redirect" and .change.actions == ["create"] and .change.after.name == "citanz-prod-apex-to-www" and .change.after.runtime == "cloudfront-js-2.0" and .change.after.publish == true)] | length == 1) and
+                ([$changes[] | select(.address == "aws_cloudfront_distribution.prod" and .change.actions == ["update"] and .change.before.id == "E1K7LSJ8MJN3KD" and
+                  .change.before.default_cache_behavior[0].function_association == [] and .change.before.ordered_cache_behavior[0].function_association == [] and
+                  .change.after.default_cache_behavior[0].function_association[0].event_type == "viewer-request" and
+                  .change.after.ordered_cache_behavior[0].function_association[0].event_type == "viewer-request" and
+                  ((.change.before | del(.default_cache_behavior[0].function_association, .ordered_cache_behavior[0].function_association)) ==
+                   (.change.after | del(.default_cache_behavior[0].function_association, .ordered_cache_behavior[0].function_association))))] | length == 1)
+              ) or (
                 ($changes | length) == 1 and
                 ($changes[0] | .address == "aws_iam_role_policy.website_certificate_dns" and .change.actions == ["create"] and .change.after.role == "citanz-prod-ec2" and .change.after.name == "manage-prod-website-certificate-dns")
               ) or (

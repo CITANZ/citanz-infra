@@ -154,6 +154,10 @@ resource "aws_cloudfront_distribution" "prod" {
     origin_request_policy_id   = "216adef6-5c7f-47e4-b989-5492eafa07d3" # AllViewer
     response_headers_policy_id = aws_cloudfront_response_headers_policy.prod.id
     compress                   = true
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.website_apex_redirect.arn
+    }
   }
   ordered_cache_behavior {
     path_pattern             = "/.well-known/acme-challenge/*"
@@ -163,6 +167,10 @@ resource "aws_cloudfront_distribution" "prod" {
     cached_methods           = ["GET", "HEAD"]
     cache_policy_id          = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
     origin_request_policy_id = "216adef6-5c7f-47e4-b989-5492eafa07d3"
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.website_apex_redirect.arn
+    }
   }
   restrictions {
     geo_restriction { restriction_type = "none" }
