@@ -10,7 +10,8 @@ function handler(event) {
   Object.keys(query).forEach(function (key) {
     var values = query[key].multiValue || [query[key]];
     values.forEach(function (item) {
-      parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(item.value));
+      // CloudFront passes the original percent-encoded query components.
+      parts.push(key + '=' + item.value);
     });
   });
   var location = 'https://www.cita.org.nz' + request.uri;

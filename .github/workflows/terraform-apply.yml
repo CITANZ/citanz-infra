@@ -83,6 +83,12 @@ jobs:
                   ((.change.before | del(.aliases, .viewer_certificate)) == (.change.after | del(.aliases, .viewer_certificate))) and
                   ((.change.before.viewer_certificate[0] | del(.acm_certificate_arn)) == (.change.after.viewer_certificate[0] | del(.acm_certificate_arn))))
               ) or (
+                ($changes | length) == 1 and
+                ($changes[0] | .address == "aws_cloudfront_function.website_apex_redirect" and .change.actions == ["update"] and
+                  .change.before.name == "citanz-prod-apex-to-www" and .change.after.runtime == "cloudfront-js-2.0" and .change.after.publish == true and
+                  ((.change.before | del(.code, .etag, .live_stage_etag, .last_modified_time)) ==
+                   (.change.after | del(.code, .etag, .live_stage_etag, .last_modified_time))))
+              ) or (
                 ($changes | length) == 2 and
                 ([$changes[] | select(.address == "aws_cloudfront_function.website_apex_redirect" and .change.actions == ["create"] and .change.after.name == "citanz-prod-apex-to-www" and .change.after.runtime == "cloudfront-js-2.0" and .change.after.publish == true)] | length == 1) and
                 ([$changes[] | select(.address == "aws_cloudfront_distribution.prod" and .change.actions == ["update"] and .change.before.id == "E1K7LSJ8MJN3KD" and
