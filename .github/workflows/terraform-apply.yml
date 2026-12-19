@@ -72,7 +72,8 @@ jobs:
                "module.website_prod.aws_iam_role_policy.website[\"ssm-parameters\"]",
                "module.website_prod.aws_iam_role_policy_attachment.website_ssm", "module.website_prod.aws_instance.website"] as $allowed |
               [.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])] as $changes |
-              ([.resource_changes[]? | select(.change.importing != null)] | length == 0) and
+              ([.resource_changes[]? | select(.change.importing != null)] as $imports |
+                (($imports | length) == 0 or (($imports | length) == 1 and $imports[0].address == "aws_route53_record.website_apex[\"A\"]" and $imports[0].change.importing.id == "Z06651692FXTUTNSM071K_cita.org.nz_A"))) and
               (($changes | length) == 0 or (
                 ($changes | length) == 1 and
                 ($changes[0] | .address == "aws_cloudfront_distribution.prod" and .change.actions == ["update"] and
@@ -82,6 +83,15 @@ jobs:
                   .change.after.viewer_certificate[0].acm_certificate_arn == "arn:aws:acm:us-east-1:172346499757:certificate/5601923c-c04e-4d7a-a97f-7b5d94e46b73" and
                   ((.change.before | del(.aliases, .viewer_certificate)) == (.change.after | del(.aliases, .viewer_certificate))) and
                   ((.change.before.viewer_certificate[0] | del(.acm_certificate_arn)) == (.change.after.viewer_certificate[0] | del(.acm_certificate_arn))))
+              ) or (
+                ($changes | length) == 2 and
+                ([$changes[] | select(.address == "aws_route53_record.website_apex[\"A\"]" and .change.actions == ["update"] and
+                  .change.importing.id == "Z06651692FXTUTNSM071K_cita.org.nz_A" and .change.before.records == ["120.138.27.160"] and
+                  .change.after.alias[0].name == "dz3vwnlroi7em.cloudfront.net" and .change.after.alias[0].zone_id == "Z2FDTNDATAQYW2" and
+                  ((.change.before | del(.alias, .records, .ttl)) == (.change.after | del(.alias, .records, .ttl))))] | length == 1) and
+                ([$changes[] | select(.address == "aws_route53_record.website_apex[\"AAAA\"]" and .change.actions == ["create"] and
+                  .change.after.zone_id == "Z06651692FXTUTNSM071K" and .change.after.name == "cita.org.nz" and .change.after.type == "AAAA" and
+                  .change.after.alias[0].name == "dz3vwnlroi7em.cloudfront.net" and .change.after.alias[0].zone_id == "Z2FDTNDATAQYW2")] | length == 1)
               ) or (
                 ($changes | length) == 1 and
                 ($changes[0] | .address == "aws_cloudfront_function.website_apex_redirect" and .change.actions == ["update"] and
