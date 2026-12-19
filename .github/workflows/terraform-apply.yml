@@ -83,6 +83,9 @@ jobs:
                   ((.change.before | del(.aliases, .viewer_certificate)) == (.change.after | del(.aliases, .viewer_certificate))) and
                   ((.change.before.viewer_certificate[0] | del(.acm_certificate_arn)) == (.change.after.viewer_certificate[0] | del(.acm_certificate_arn))))
               ) or (
+                ($changes | length) == 1 and
+                ($changes[0] | .address == "aws_iam_role_policy.website_certificate_dns" and .change.actions == ["create"] and .change.after.role == "citanz-prod-ec2" and .change.after.name == "manage-prod-website-certificate-dns")
+              ) or (
                 ["aws_acm_certificate.website_cutover", "aws_acm_certificate_validation.website_cutover",
                  "aws_route53_record.website_cutover_validation[\"cita.org.nz\"]",
                  "aws_route53_record.website_cutover_validation[\"www.cita.org.nz\"]"] as $cert |
