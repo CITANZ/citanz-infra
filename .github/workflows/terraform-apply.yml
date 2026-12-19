@@ -75,10 +75,10 @@ jobs:
               ([.resource_changes[]? | select(.change.importing != null)] | length == 0) and
               (($changes | length) == 0 or (
                 ($changes | length) == 1 and
-                ($changes[0] | .address == "module.website_prod.aws_iam_role_policy.website[\"ses-send\"]" and
-                  .change.actions == ["update"] and
-                  (.change.before.policy | fromjson) as $before |
+                ($changes[0] | (.change.before.policy | fromjson) as $before |
                   (.change.after.policy | fromjson) as $after |
+                  .address == "module.website_prod.aws_iam_role_policy.website[\"ses-send\"]" and
+                  .change.actions == ["update"] and
                   $after.Version == $before.Version and
                   $after.Statement == ($before.Statement + [{
                     "Sid": "UseEmailConfigurationSet", "Effect": "Allow",
