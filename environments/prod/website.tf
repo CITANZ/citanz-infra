@@ -14,12 +14,20 @@ module "website_prod" {
   instance_profile_name      = "citanz-prod-ec2"
   aws_account_id             = "172346499757"
   aws_region                 = "ap-southeast-2"
-  parameter_path             = "/citanz/prod/website/citanz-prod"
+  parameter_path             = local.website_prod_parameter_path
   assets_bucket_name         = local.website_assets_bucket_name
   s3_write_prefix            = "desensitised"
   ses_sender_domain          = "cita.org.nz"
   ses_configuration_set_name = "my-first-configuration-set"
   role_tags                  = local.website_prod_tags
+
+  # Non-secret host configuration for newly launched instances.
+  host_environment = {
+    S3_WEBSITE_STORAGE_BUCKET = aws_s3_bucket.website_assets.id
+    S3_WEBSITE_BACKUP_BUCKET  = aws_s3_bucket.website_backups.id
+    PARAM_STORE_BASE_PATH     = local.website_prod_parameter_base_path
+    PARAM_PATH                = local.website_prod_parameter_path
+  }
 
   user_data = <<-SCRIPT
     #!/bin/bash
@@ -90,6 +98,9 @@ resource "aws_security_group" "prod_acme" {
 }
 
 locals {
+  website_prod_environment         = "prod"
+  website_prod_parameter_base_path = "/citanz/${local.website_prod_environment}"
+  website_prod_parameter_path      = "${local.website_prod_parameter_base_path}/website/citanz-${local.website_prod_environment}"
   website_prod_tags = {
     Name        = "citanz-prod"
     Environment = "prod"

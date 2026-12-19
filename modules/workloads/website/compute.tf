@@ -5,8 +5,13 @@ resource "aws_instance" "website" {
   private_ip             = var.private_ip
   vpc_security_group_ids = var.security_group_ids
   iam_instance_profile   = aws_iam_instance_profile.website.name
-  user_data              = var.user_data
-  monitoring             = var.detailed_monitoring
+  user_data = length(var.host_environment) == 0 ? var.user_data : join("\n", [
+    "#!/bin/bash",
+    "set -euo pipefail",
+    local.host_environment_script,
+    var.user_data == null ? "" : var.user_data
+  ])
+  monitoring = var.detailed_monitoring
 
   credit_specification {
     cpu_credits = "standard"

@@ -74,6 +74,15 @@ jobs:
               [.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])] as $changes |
               ([.resource_changes[]? | select(.change.importing != null)] | length == 0) and
               (($changes | length) == 0 or (
+                ($changes | length) == 1 and
+                ($changes[0] | .address == "aws_cloudfront_distribution.prod" and .change.actions == ["update"] and
+                  .change.before.id == "E1K7LSJ8MJN3KD" and
+                  .change.before.aliases == ["prod.cita.org.nz"] and
+                  (.change.after.aliases | sort) == ["cita.org.nz", "prod.cita.org.nz", "www.cita.org.nz"] and
+                  .change.after.viewer_certificate[0].acm_certificate_arn == "arn:aws:acm:us-east-1:172346499757:certificate/5601923c-c04e-4d7a-a97f-7b5d94e46b73" and
+                  ((.change.before | del(.aliases, .viewer_certificate)) == (.change.after | del(.aliases, .viewer_certificate))) and
+                  ((.change.before.viewer_certificate[0] | del(.acm_certificate_arn)) == (.change.after.viewer_certificate[0] | del(.acm_certificate_arn))))
+              ) or (
                 ["aws_acm_certificate.website_cutover", "aws_acm_certificate_validation.website_cutover",
                  "aws_route53_record.website_cutover_validation[\"cita.org.nz\"]",
                  "aws_route53_record.website_cutover_validation[\"www.cita.org.nz\"]"] as $cert |
@@ -82,17 +91,16 @@ jobs:
                 ([$changes[] | select(.address == "aws_acm_certificate.website_cutover" and .change.after.domain_name == "cita.org.nz" and (.change.after.subject_alternative_names | sort) == ["cita.org.nz", "prod.cita.org.nz", "www.cita.org.nz"])] | length == 1)
               ) or (
                 ($changes | length) == 1 and
-                ($changes[0] | (.change.before.policy | fromjson) as $before |
+                ($changes[0] | if .address == "module.website_prod.aws_iam_role_policy.website[\"ses-send\"]" and .change.actions == ["update"] then
+                  (.change.before.policy | fromjson) as $before |
                   (.change.after.policy | fromjson) as $after |
-                  .address == "module.website_prod.aws_iam_role_policy.website[\"ses-send\"]" and
-                  .change.actions == ["update"] and
                   $after.Version == $before.Version and
                   $after.Statement == ($before.Statement + [{
                     "Sid": "UseEmailConfigurationSet", "Effect": "Allow",
                     "Action": ["ses:SendEmail", "ses:SendRawEmail"],
                     "Resource": "arn:aws:ses:ap-southeast-2:172346499757:configuration-set/my-first-configuration-set",
                     "Condition": {"StringLike": {"ses:FromAddress": "*@cita.org.nz"}}
-                  }]))
+                  }]) else false end)
               ) or (
                 ["aws_cloudwatch_metric_alarm.website_system_recovery", "aws_cloudwatch_metric_alarm.website_instance_reboot",
                  "aws_iam_role_policy.website_backup", "aws_s3_bucket.website_backups",

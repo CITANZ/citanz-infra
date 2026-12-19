@@ -118,7 +118,7 @@ resource "aws_cloudfront_response_headers_policy" "prod" {
 resource "aws_cloudfront_distribution" "prod" {
   enabled         = true
   comment         = "CITANZ PROD website"
-  aliases         = [local.prod_domain]
+  aliases         = [local.prod_domain, "cita.org.nz", "www.cita.org.nz"]
   is_ipv6_enabled = true
   http_version    = "http2and3"
   price_class     = "PriceClass_All"
@@ -168,7 +168,7 @@ resource "aws_cloudfront_distribution" "prod" {
     geo_restriction { restriction_type = "none" }
   }
   viewer_certificate {
-    acm_certificate_arn      = aws_acm_certificate_validation.prod.certificate_arn
+    acm_certificate_arn      = aws_acm_certificate_validation.website_cutover.certificate_arn
     ssl_support_method       = "sni-only"
     minimum_protocol_version = "TLSv1.2_2021"
   }

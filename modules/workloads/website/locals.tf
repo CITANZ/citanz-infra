@@ -1,4 +1,21 @@
 locals {
+  # Both files contain non-secret configuration only. Interactive login shells
+  # source the profile; SSM Run Command and systemd must read the env file explicitly.
+  host_environment_script = <<-SCRIPT
+    install -d -m 0755 /etc/citanz
+    cat > /etc/citanz/website.env <<'CITANZ_WEBSITE_ENV'
+    ${join("\n", [for key, value in var.host_environment : "${key}=${value}"])}
+    CITANZ_WEBSITE_ENV
+    chmod 0644 /etc/citanz/website.env
+    cat > /etc/profile.d/citanz-website.sh <<'CITANZ_WEBSITE_PROFILE'
+    if [ -r /etc/citanz/website.env ]; then
+      . /etc/citanz/website.env
+      export ${join(" ", keys(var.host_environment))}
+    fi
+    CITANZ_WEBSITE_PROFILE
+    chmod 0644 /etc/profile.d/citanz-website.sh
+  SCRIPT
+
   website_parameter_arns = [
     "arn:aws:ssm:${var.aws_region}:${var.aws_account_id}:parameter${var.parameter_path}",
     "arn:aws:ssm:${var.aws_region}:${var.aws_account_id}:parameter${var.parameter_path}/*"

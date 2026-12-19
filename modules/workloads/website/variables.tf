@@ -35,3 +35,17 @@ variable "user_data" {
   type    = string
   default = null
 }
+
+# Non-secret values only: EC2 user data and these host files are not secret stores.
+variable "host_environment" {
+  type    = map(string)
+  default = {}
+
+  validation {
+    condition = alltrue([
+      for key, value in var.host_environment :
+      can(regex("^[A-Z][A-Z0-9_]*$", key)) && can(regex("^[A-Za-z0-9_./-]+$", value))
+    ])
+    error_message = "Host environment keys must be uppercase identifiers and values must contain only letters, numbers, _, ., / or -."
+  }
+}
