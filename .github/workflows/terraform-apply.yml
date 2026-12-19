@@ -83,6 +83,21 @@ jobs:
                   ((.change.before | del(.aliases, .viewer_certificate)) == (.change.after | del(.aliases, .viewer_certificate))) and
                   ((.change.before.viewer_certificate[0] | del(.acm_certificate_arn)) == (.change.after.viewer_certificate[0] | del(.acm_certificate_arn))))
               ) or (
+                ["aws_s3_bucket.website_backup", "aws_s3_bucket.website_storage",
+                 "aws_s3_bucket_public_access_block.website_new[\"backup\"]", "aws_s3_bucket_public_access_block.website_new[\"storage\"]",
+                 "aws_s3_bucket_server_side_encryption_configuration.website_new[\"backup\"]", "aws_s3_bucket_server_side_encryption_configuration.website_new[\"storage\"]",
+                 "aws_s3_bucket_versioning.website_new[\"backup\"]", "aws_s3_bucket_versioning.website_new[\"storage\"]"] as $creates |
+                ["aws_cloudwatch_metric_alarm.website_instance_reboot", "aws_cloudwatch_metric_alarm.website_system_recovery",
+                 "aws_iam_role_policy.website_backup", "module.website_prod.aws_eip.website",
+                 "module.website_prod.aws_iam_role_policy.website[\"s3-db-storage\"]"] as $updates |
+                ($changes | length) == 14 and
+                ([$changes[] | select(.change.actions == ["create"] and (.address as $a | $creates | index($a)) != null)] | length == 8) and
+                ([$changes[] | select(.change.actions == ["update"] and (.address as $a | $updates | index($a)) != null)] | length == 5) and
+                ([$changes[] | select(.address == "aws_s3_bucket.website_storage" and .change.after.bucket == "citanz-prod-website-storage")] | length == 1) and
+                ([$changes[] | select(.address == "aws_s3_bucket.website_backup" and .change.after.bucket == "citanz-prod-website-backup")] | length == 1) and
+                ([$changes[] | select(.address == "module.website_prod.aws_instance.website" and .change.actions == ["delete", "create"] and .change.before.id == "i-08c512d41206998a4" and .change.after.ami == "ami-062900c135ab91582" and .change.after.instance_type == "t3.small")] | length == 1) and
+                ([$changes[] | select(.address == "module.website_prod.aws_eip.website" and .change.before.id == "eipalloc-0cda41d1bb013a44a")] | length == 1)
+              ) or (
                 ["aws_acm_certificate.website_cutover", "aws_acm_certificate_validation.website_cutover",
                  "aws_route53_record.website_cutover_validation[\"cita.org.nz\"]",
                  "aws_route53_record.website_cutover_validation[\"www.cita.org.nz\"]"] as $cert |

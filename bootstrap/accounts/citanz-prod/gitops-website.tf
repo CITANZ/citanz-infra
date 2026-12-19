@@ -29,9 +29,26 @@ resource "aws_iam_role_policy" "protect_website_bucket" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect   = "Deny"
-      Action   = "s3:DeleteBucket"
-      Resource = "arn:aws:s3:::citanz-prod-assets-db-storage"
+      Effect = "Deny"
+      Action = "s3:DeleteBucket"
+      Resource = [
+        "arn:aws:s3:::citanz-prod-assets-db-storage",
+        "arn:aws:s3:::citanz-prod-website-storage"
+      ]
+    }]
+  })
+}
+
+# One-time replacement of the current PROD instance. Remove after replacement.
+resource "aws_iam_role_policy" "replace_website_instance" {
+  name = "replace-prod-website-instance"
+  role = aws_iam_role.github_terraform["apply"].name
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "ec2:TerminateInstances"
+      Resource = "arn:aws:ec2:ap-southeast-2:172346499757:instance/i-08c512d41206998a4"
     }]
   })
 }

@@ -42,7 +42,7 @@ resource "aws_iam_role_policy" "website_backup" {
         Sid      = "WriteBackupObjects"
         Effect   = "Allow"
         Action   = ["s3:PutObject", "s3:AbortMultipartUpload"]
-        Resource = ["${aws_s3_bucket.website_backups.arn}/db/*", "${aws_s3_bucket.website_backups.arn}/assets/*"]
+        Resource = ["${aws_s3_bucket.website_backup.arn}/db/*", "${aws_s3_bucket.website_backup.arn}/assets/*"]
       },
       {
         Sid       = "PublishBackupMetric"
@@ -57,5 +57,5 @@ resource "aws_iam_role_policy" "website_backup" {
 }
 
 output "website_backup_bucket_name" {
-  value = aws_s3_bucket.website_backups.id
+  value = aws_s3_bucket.website_backup.id
 }

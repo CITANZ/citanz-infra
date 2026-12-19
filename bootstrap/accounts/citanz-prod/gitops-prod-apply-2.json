@@ -41,6 +41,8 @@
       ],
       "Resource": [
         "arn:aws:s3:::citanz-prod-assets-db-storage",
+        "arn:aws:s3:::citanz-prod-website-storage",
+        "arn:aws:s3:::citanz-prod-website-backup",
         "arn:aws:s3:ap-southeast-2:172346499757:accesspoint/*"
       ]
     },

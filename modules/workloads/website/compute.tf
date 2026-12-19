@@ -31,7 +31,8 @@ resource "aws_instance" "website" {
   }
   tags = var.instance_tags
   lifecycle {
-    prevent_destroy = true
+    # Temporarily removed for the explicitly requested PROD instance replacement.
+    # Restore immediately after the replacement workflow has completed.
     # Preserve existing launch-time initialization until safely migrated.
     ignore_changes = [user_data, user_data_base64]
   }

@@ -15,7 +15,7 @@ module "website_prod" {
   aws_account_id             = "172346499757"
   aws_region                 = "ap-southeast-2"
   parameter_path             = local.website_prod_parameter_path
-  assets_bucket_name         = local.website_assets_bucket_name
+  assets_bucket_name         = "citanz-prod-website-storage"
   s3_write_prefix            = "desensitised"
   ses_sender_domain          = "cita.org.nz"
   ses_configuration_set_name = "my-first-configuration-set"
@@ -23,8 +23,8 @@ module "website_prod" {
 
   # Non-secret host configuration for newly launched instances.
   host_environment = {
-    S3_WEBSITE_STORAGE_BUCKET = aws_s3_bucket.website_assets.id
-    S3_WEBSITE_BACKUP_BUCKET  = aws_s3_bucket.website_backups.id
+    S3_WEBSITE_STORAGE_BUCKET = aws_s3_bucket.website_storage.id
+    S3_WEBSITE_BACKUP_BUCKET  = aws_s3_bucket.website_backup.id
     PARAM_STORE_BASE_PATH     = local.website_prod_parameter_base_path
     PARAM_PATH                = local.website_prod_parameter_path
   }

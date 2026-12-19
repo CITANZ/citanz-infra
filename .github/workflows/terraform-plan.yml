@@ -6,6 +6,9 @@ on:
       target_environment:
         type: string
         required: true
+      replace_prod_website:
+        type: boolean
+        default: false
     secrets:
       plan_encryption_key:
         required: false
@@ -38,6 +41,7 @@ jobs:
         env:
           PLAN_ENCRYPTION_KEY: ${{ secrets.plan_encryption_key }}
           TARGET_ENVIRONMENT: ${{ inputs.target_environment }}
+          REPLACE_PROD_WEBSITE: ${{ inputs.replace_prod_website }}
         shell: bash
         run: |
           set -euo pipefail
@@ -47,7 +51,12 @@ jobs:
           esac
           umask 077
           terraform -chdir="$root_dir" init -input=false -no-color > "$RUNNER_TEMP/tf-init.log" 2>&1 || { echo 'Terraform init failed; inspect securely on an authorized runner.' >&2; exit 1; }
-          terraform -chdir="$root_dir" plan -input=false -no-color -out="$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tf-plan.log" 2>&1 || { echo 'Terraform plan failed. Diagnostic headings:' >&2; grep -E '^Error:' "$RUNNER_TEMP/tf-plan.log" | cut -c1-500 >&2 || true; exit 1; }
+          replace_args=()
+          if [ "$REPLACE_PROD_WEBSITE" = true ]; then
+            [ "$TARGET_ENVIRONMENT" = prod ] || { echo 'Instance replacement is only permitted in PROD.' >&2; exit 1; }
+            replace_args=(-replace=module.website_prod.aws_instance.website)
+          fi
+          terraform -chdir="$root_dir" plan -input=false -no-color "${replace_args[@]}" -out="$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tf-plan.log" 2>&1 || { echo 'Terraform plan failed. Diagnostic headings:' >&2; grep -E '^Error:' "$RUNNER_TEMP/tf-plan.log" | cut -c1-500 >&2 || true; exit 1; }
           terraform -chdir="$root_dir" show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tfplan.json"
           jq -r '.resource_changes[]? | "\(.address): \(.change.actions | join(","))\(if .change.importing then " (import)" else "" end)"' "$RUNNER_TEMP/tfplan.json" >> "$GITHUB_STEP_SUMMARY"
           if [ -n "$PLAN_ENCRYPTION_KEY" ]; then
