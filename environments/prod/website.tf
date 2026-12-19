@@ -32,6 +32,15 @@ module "website_prod" {
   user_data = <<-SCRIPT
     #!/bin/bash
     set -euo pipefail
+    # The EIP is associated after launch. Wait for outbound connectivity
+    # before installing packages, otherwise first boot can fail permanently.
+    for attempt in $(seq 1 120); do
+      if curl -sS -o /dev/null --connect-timeout 3 https://ssm.ap-southeast-2.amazonaws.com/; then
+        break
+      fi
+      sleep 5
+    done
+    curl -sS -o /dev/null --connect-timeout 3 https://ssm.ap-southeast-2.amazonaws.com/
     dnf install -y git docker
     systemctl enable --now docker
     compose_tmp=$(mktemp)
