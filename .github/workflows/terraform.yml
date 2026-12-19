@@ -14,10 +14,6 @@ on:
         description: Apply the reviewed plan (requires platform safeguards)
         type: boolean
         default: false
-      replace_prod_website:
-        description: Replace the existing PROD website instance (destructive)
-        type: boolean
-        default: false
 
 permissions: {}
 
@@ -33,7 +29,6 @@ jobs:
       id-token: write
     with:
       target_environment: ${{ inputs.target_environment }}
-      replace_prod_website: ${{ inputs.replace_prod_website }}
     secrets:
       plan_encryption_key: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}
 

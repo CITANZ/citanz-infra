@@ -83,6 +83,10 @@ jobs:
                   ((.change.before | del(.aliases, .viewer_certificate)) == (.change.after | del(.aliases, .viewer_certificate))) and
                   ((.change.before.viewer_certificate[0] | del(.acm_certificate_arn)) == (.change.after.viewer_certificate[0] | del(.acm_certificate_arn))))
               ) or (
+                ($changes | length) == 2 and
+                ([$changes[] | select(.address == "module.website_prod.aws_eip.website" and .change.actions == ["update"] and .change.before.id == "eipalloc-0cda41d1bb013a44a" and .change.after.instance == "i-026665f7813e61b59")] | length == 1) and
+                ([$changes[] | select(.address == "aws_iam_role_policy.website_backup" and .change.actions == ["update"] and .change.after.role == "citanz-prod-ec2" and .change.after.name == "write-prod-website-backups")] | length == 1)
+              ) or (
                 ["aws_s3_bucket.website_backup", "aws_s3_bucket.website_storage",
                  "aws_s3_bucket_public_access_block.website_new[\"backup\"]", "aws_s3_bucket_public_access_block.website_new[\"storage\"]",
                  "aws_s3_bucket_server_side_encryption_configuration.website_new[\"backup\"]", "aws_s3_bucket_server_side_encryption_configuration.website_new[\"storage\"]",

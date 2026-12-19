@@ -47,8 +47,11 @@ resource "aws_iam_role_policy" "replace_website_instance" {
     Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
-      Action   = "ec2:TerminateInstances"
-      Resource = "arn:aws:ec2:ap-southeast-2:172346499757:instance/i-08c512d41206998a4"
+      Action   = "ec2:DisassociateAddress"
+      Resource = "*"
+      Condition = {
+        StringEquals = { "aws:RequestedRegion" = "ap-southeast-2" }
+      }
     }]
   })
 }
